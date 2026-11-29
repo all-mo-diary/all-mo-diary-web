@@ -5,7 +5,7 @@
 日記 App「全心日記」的網站（首頁、使用者條款、隱私權政策、APK 下載）與管理後台。純靜態網頁，部署在 GitHub Pages。這份文件分成兩個獨立的部分，請依需求閱讀：
 
 - **[專案報告](#專案報告)**：網站有哪些頁面、後台怎麼登入、為什麼這樣設計。
-- **[架設 SOP](#架設-sop)**：在自己電腦上預覽、部署、發新版 APK 時要做的事。
+- **[架設 SOP](#架設-sop)**：在本機預覽、部署到 GitHub Pages、設定值。
 
 這兩部分刻意分開，不要交叉閱讀；報告是背景知識，SOP 是操作手冊。
 
@@ -95,7 +95,7 @@ all-mo-diary-web/
 
 # 架設 SOP / Setup Guide
 
-## Part A. 在你的 Mac 上預覽
+## Part A. 在本機預覽
 
 ### 1. 啟動本機網頁伺服器
 
@@ -106,12 +106,12 @@ python3 -m http.server 8010
 
 瀏覽器打開 `http://localhost:8010`。首頁、條款與政策、示範版（`/demo/`、`/demo-en/`）都不需要後端。
 
-`8010` 不要隨便改：Google 登入會連 port 一起比對「已授權的 JavaScript 來源」，Google Cloud 上設定的就是 `http://localhost:8010`。
+要在本機試 Google 登入時，另外建一個測試用的 OAuth 用戶端，把 `http://localhost:8010` 加進它的「已授權的 JavaScript 來源」，暫時填進 `js/config.js` 的 `googleClientId`；不要把 localhost 加進正式的用戶端。試完改回來。
 
 ### 2.（要試管理後台時）接上本機的後端
 
 1. 照 `router-backend` 的 README 把後端跑在本機，全心日記的設定裡 allowed origins 要包含 `http://localhost:8010`。
-2. 暫時改 `js/config.js` 的 `apiBase` 成本機後端的網址加上 `/all-mo-diary`。**試完改回正式的網址，不要提交本機的網址。**
+2. 暫時改 `js/config.js` 的 `apiBase` 成本機後端的網址加上 `/all-mo-diary`，`googleClientId` 改成上一步的測試用戶端（後端的 `ALL_MO_DIARY__GOOGLE_CLIENT_ID` 也要是同一個）。**試完改回正式的值，不要提交。**
 3. 重新整理首頁 → 右上角用第一位管理員的帳號登入 → 出現「管理後台」。
 
 按 `Control + C` 停止網頁伺服器。
@@ -127,19 +127,7 @@ python3 -m http.server 8010
 
 ---
 
-## Part C. 發新版 APK
-
-1. 在 `all-mo-diary-app` 打包正式簽章的 APK（見那個 repo 的 README），把檔名改成 `all-mo-diary-<版本號>.apk`，例如 `all-mo-diary-0.1.0.apk`。版本號和 App 的 `pubspec.yaml` 的 `version`（`+` 前面那段）一致。
-2. 打開 `https://github.com/beethoreven/all-mo-diary-app/releases/new`：
-   - **Choose a tag** 輸入 `v<版本號>`（例如 `v0.1.0`）→ **Create new tag**。
-   - **Release title** 填 `v<版本號>`，說明寫這版改了什麼。
-   - 把 APK 拖進 **Attach binaries** → **Publish release**。
-3. 改本 repo `js/config.js` 的 `apkVersion` 成新的版本號，提交、推上 `main`。
-4. 打開首頁按「下載最新版全心日記」，確認下載得到檔案。
-
----
-
-## Part D. 設定值總覽（`js/config.js`）
+## Part C. 設定值總覽（`js/config.js`）
 
 這些值都不是秘密（用戶端 ID 本來就會出現在網頁裡）。
 
@@ -159,7 +147,7 @@ python3 -m http.server 8010
 The website (home page, Terms of Use, Privacy Policy, APK download) and admin console of all-mo-diary (全心日記), a diary app. Plain static pages, deployed on GitHub Pages. This document has two independent parts:
 
 - **[Project Report](#project-report)**: what pages the site has, how the console signs in, and why it is designed this way.
-- **[Setup Guide](#setup-guide)**: previewing on your own computer, deploying, and releasing a new APK.
+- **[Setup Guide](#setup-guide)**: previewing locally, deploying to GitHub Pages, and the settings.
 
 The two parts are deliberately separate; the report is background, the guide is a manual.
 
@@ -249,7 +237,7 @@ all-mo-diary-web/
 
 # Setup Guide
 
-## Part A. Preview on Your Mac
+## Part A. Preview Locally
 
 ### 1. Start a Local Web Server
 
@@ -260,12 +248,12 @@ python3 -m http.server 8010
 
 Open `http://localhost:8010`. The home page, terms, policy and demos (`/demo/`, `/demo-en/`) need no backend.
 
-Don't change `8010` casually: Google sign-in matches the port against the "Authorized JavaScript origins", and the one set in Google Cloud is `http://localhost:8010`.
+To try Google sign-in locally, create a separate test OAuth client with `http://localhost:8010` among its "Authorized JavaScript origins" and put it in `googleClientId` in `js/config.js` for the test; don't add localhost to the production client. Change it back afterwards.
 
 ### 2. (To Try the Admin Console) Connect a Local Backend
 
 1. Run the backend locally as described in the `router-backend` README, with `http://localhost:8010` among all-mo-diary's allowed origins.
-2. Temporarily set `apiBase` in `js/config.js` to the local backend's address plus `/all-mo-diary`. **Change it back afterwards; never commit a local address.**
+2. Temporarily set `apiBase` in `js/config.js` to the local backend's address plus `/all-mo-diary`, and `googleClientId` to the test client from the previous step (the backend's `ALL_MO_DIARY__GOOGLE_CLIENT_ID` must be the same one). **Change them back afterwards; never commit them.**
 3. Reload the home page → sign in at the top right with the first admin's account → the console link appears.
 
 Press `Control + C` to stop the web server.
@@ -281,19 +269,7 @@ Press `Control + C` to stop the web server.
 
 ---
 
-## Part C. Release a New APK
-
-1. Build a release-signed APK in `all-mo-diary-app` (see that repo's README) and rename it `all-mo-diary-<version>.apk`, e.g. `all-mo-diary-0.1.0.apk`. The version matches the part of `version` in the app's `pubspec.yaml` before the `+`.
-2. Open `https://github.com/beethoreven/all-mo-diary-app/releases/new`:
-   - **Choose a tag**: type `v<version>` (e.g. `v0.1.0`) → **Create new tag**.
-   - **Release title**: `v<version>`; describe what changed.
-   - Drag the APK into **Attach binaries** → **Publish release**.
-3. Set `apkVersion` in this repo's `js/config.js` to the new version, commit and push to `main`.
-4. Open the home page, press the download button and confirm the file downloads.
-
----
-
-## Part D. Settings Overview (`js/config.js`)
+## Part C. Settings Overview (`js/config.js`)
 
 None of these are secret (the client ID appears in the page anyway).
 
