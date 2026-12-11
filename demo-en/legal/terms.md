@@ -1,6 +1,6 @@
 > **This English translation is provided for demonstration only. If it differs from the Traditional Chinese version, the Traditional Chinese version prevails.**
 
-Effective date: November 14, 2026
+Effective date: December 11, 2026
 
 Welcome to all-mo-diary (the "App"). The App is provided by 阿舍老師 ("we" or "us"). By using the App, you confirm that you have read and agree to these Terms and the Privacy Policy. If you do not agree, please stop using the App and uninstall it.
 
@@ -23,6 +23,7 @@ Welcome to all-mo-diary (the "App"). The App is provided by 阿舍老師 ("we" o
 1. Export files are saved to your own Google Drive and are **fully encrypted (images and videos included)**. The encryption key is stored in an area of your Google Drive that only the App can read, so a file can only be imported while signed in with the same Google account.
 2. **We never have the key and cannot decrypt an export file for you.** If you can no longer sign in to the Google account used for the export, or you delete the App's data in your Drive, the export file can no longer be opened, and nobody, including us, can recover it.
 3. An older version of the App cannot import a file exported by a newer version; please update the App first.
+4. When you import a file exported by an older version of the App whose data format is not compatible, the App sends the diary data in the file (without images or videos) to our server to convert its format. **We do not keep this data, before or after conversion.** The conversion needs a network connection, and each account can convert at most 5 times a day.
 
 ## 4. Fonts
 
@@ -58,7 +59,7 @@ To prevent abuse, the number of update checks and feedback submissions per accou
 ## 10. Changes to and ending of the service
 
 1. We may change, add or remove features.
-2. If we stop running the server in the future, you can still write and read diaries on your phone and export and import (the key is in your own Drive), but you will no longer be able to download fonts, check for updates or send feedback. We will announce this in the App or on the website before it happens.
+2. If we stop running the server in the future, you can still write and read diaries on your phone and export and import files of the same version (the key is in your own Drive), but you will no longer be able to download fonts, check for updates, convert export files in an older format or send feedback. We will announce this in the App or on the website before it happens.
 
 ## 11. Changes to these Terms
 

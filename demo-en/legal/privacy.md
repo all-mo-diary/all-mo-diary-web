@@ -1,10 +1,10 @@
 > **This English translation is provided for demonstration only. If it differs from the Traditional Chinese version, the Traditional Chinese version prevails.**
 
-Effective date: November 14, 2026
+Effective date: December 11, 2026
 
 ## In one sentence
 
-**The diaries you write and the images and videos you add are stored only on your phone and in your own Google Drive; our server does not keep them.** We receive your e-mail and debugging data only when you send feedback; at all other times the server discards what it handles as soon as it is done.
+**The diaries you write and the images and videos you add are stored only on your phone and in your own Google Drive; our server does not keep them.** We receive your e-mail and debugging data only when you send feedback; when you import an export file from an older version, its diary text is sent to the server for format conversion and is not kept before or after; at all other times the server discards what it handles as soon as it is done.
 
 ## 1. Who handles your data
 
@@ -22,6 +22,7 @@ Listed by feature. **We collect nothing that is not listed here**: no location, 
 | Downloading fonts | Downloaded to your phone from the font's public download address | Our server only provides the download address | The font stays on your phone; you can delete it in "Font settings" |
 | Turning on "Sync diaries to cloud" or "Save images and videos to cloud" | Stored in **your own** Google Drive | Our server receives nothing | Kept by your Google account until you delete it |
 | Exporting | Encrypted and saved in **your own** Google Drive (the "全心日記" folder); the key is stored in an area of your Drive that only the App can read | Our server receives nothing and never has the key | Kept by you |
+| Importing an export file from an older version whose format is not compatible | After decrypting it on your phone, the App sends the diary data (the user name, and each diary's date, title, body and mood, **without images, videos or e-mail**) to our server for format conversion | That diary data and your sign-in pass | **Not kept or logged, before or after conversion**; at most 5 conversions per account per day, counted only in the server's memory and reset at midnight Taipei time |
 | Sending feedback | Sent to our server and stored in the database | See section 3 | Up to 90 days; may be deleted earlier once debugging is done |
 | Usage log on the phone | Only on your phone | We receive nothing (unless you send feedback) | Deleted automatically after 7 days |
 
@@ -40,6 +41,7 @@ After you tap "Send", the App first lists the items to be sent; nothing is sent 
 
 - Providing updates and the font list, and preventing abuse (update checks).
 - Replying to you and finding and fixing problems (feedback).
+- Converting the format of export files from older versions (when importing).
 
 We do not use your data for anything else, and we never sell or rent it or use it for advertising.
 
@@ -79,7 +81,7 @@ Under Taiwan's Personal Data Protection Act, you may exercise the following righ
 
 - The phone and the server always talk over an encrypted connection (HTTPS).
 - Export files are fully encrypted, and the key is stored only in your own Drive.
-- The server keeps only feedback; other data is handled in memory and discarded once done.
+- The server keeps only feedback; other data (including diary data being converted) is handled in memory and discarded once done.
 - Only our admins can view feedback.
 
 ## 10. Changes to this Policy
