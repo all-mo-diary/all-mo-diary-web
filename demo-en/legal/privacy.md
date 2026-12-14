@@ -1,6 +1,6 @@
 > **This English translation is provided for demonstration only. If it differs from the Traditional Chinese version, the Traditional Chinese version prevails.**
 
-Effective date: December 11, 2026
+Effective date: December 14, 2026
 
 ## In one sentence
 
@@ -20,7 +20,7 @@ Listed by feature. **We collect nothing that is not listed here**: no location, 
 | Signing in with a Google account | Google gives the App your account e-mail, name and profile picture, used to show which account is signed in; the App sends the sign-in credential to our server and receives a "sign-in pass" (containing your Google account's fixed ID, e-mail and expiry, signed by us to prevent forgery), which is stored on your phone | The sign-in credential (containing your Google account's fixed ID and e-mail), used only to issue the pass | Account details and the pass stay on your phone and are cleared when you sign out; the server keeps neither the credential nor the pass |
 | Checking for updates and the font list (after signing in, automatically when the App opens, or manually) | Sent to our server | The sign-in pass, App version and platform, and the version of the font list on your phone | Discarded once handled, never written to the database; the server only remembers in memory "how many times this account checked today", cleared every midnight Taipei time |
 | Downloading fonts | Downloaded to your phone from the font's public download address | Our server only provides the download address | The font stays on your phone; you can delete it in "Font settings" |
-| Turning on "Sync diaries to cloud" or "Save images and videos to cloud" | Stored in **your own** Google Drive | Our server receives nothing | Kept by your Google account until you delete it |
+| Turning on "Sync diaries to cloud" or "Save images and videos to cloud" | Stored in **your own** Google Drive | Our server receives nothing | Kept by your Google account until you delete it. An image or video that an entry still uses and that is still on your phone may be uploaded again after you delete it in Drive; to delete it completely, remove it from the entry in the App |
 | Exporting | Encrypted and saved in **your own** Google Drive (the "全心日記" folder); the key is stored in an area of your Drive that only the App can read | Our server receives nothing and never has the key | Kept by you |
 | Importing an export file from an older version whose format is not compatible | After decrypting it on your phone, the App sends the diary data (the user name, and each diary's date, title, body and mood, **without images, videos or e-mail**) to our server for format conversion | That diary data and your sign-in pass | **Not kept or logged, before or after conversion**; at most 5 conversions per account per day, counted only in the server's memory and reset at midnight Taipei time |
 | Sending feedback | Sent to our server and stored in the database | See section 3 | Up to 90 days; may be deleted earlier once debugging is done |
@@ -70,7 +70,7 @@ Under Taiwan's Personal Data Protection Act, you may exercise the following righ
 
 - How: e-mail tutorarthurouat@outlook.com with your e-mail address and what you would like done.
 - Time limits: inquiries, reviews and copies are answered within 15 days; corrections, stopping and deletion within 30 days; extended where necessary under the law, with notice to you.
-- Data on your phone and in your Drive is managed by you: deleting an entry in the App deletes the data on your phone and (with cloud sync on) the matching data in your Drive; exported files are not deleted, so please delete them in your Drive yourself.
+- Data on your phone and in your Drive is managed by you: deleting an entry in the App deletes the data on your phone and (with cloud sync on) the matching data in your Drive. However, images and videos uploaded by another phone or before the App was reinstalled, and those of entries deleted while "Save images and videos to cloud" is off, may remain in your Drive; please delete them yourself in the "全心日記" folder. Exported files are not deleted, so please delete them in your Drive yourself.
 
 ## 8. If you don't provide data
 

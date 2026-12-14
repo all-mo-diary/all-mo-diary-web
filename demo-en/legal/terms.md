@@ -1,6 +1,6 @@
 > **This English translation is provided for demonstration only. If it differs from the Traditional Chinese version, the Traditional Chinese version prevails.**
 
-Effective date: December 11, 2026
+Effective date: December 14, 2026
 
 Welcome to all-mo-diary (the "App"). The App is provided by 阿舍老師 ("we" or "us"). By using the App, you confirm that you have read and agree to these Terms and the Privacy Policy. If you do not agree, please stop using the App and uninstall it.
 
@@ -12,7 +12,7 @@ Welcome to all-mo-diary (the "App"). The App is provided by 阿舍老師 ("we" o
 
 ## 2. Where your data is kept, and who looks after it
 
-1. Your diaries, images and videos are stored only on your phone; when you turn on "Sync diaries to cloud" or "Save images and videos to cloud", they are also stored in your own Google Drive. Our server does not keep this data.
+1. Your diaries, images and videos are stored only on your phone; when you turn on "Sync diaries to cloud" or "Save images and videos to cloud", they are also stored in your own Google Drive. With "Save images and videos to cloud" on, uploaded images and videos stay on your phone only temporarily (they are deleted automatically once you have not looked at them for 7 days); from then on the copies in your Drive are the ones that count. **Please do not delete the "全心日記" folder in your Drive, or your images and videos may be impossible to recover.** Our server does not keep this data.
 2. Because the data is not with us, **keeping and backing up your data is your own responsibility**. We recommend turning on the cloud features and exporting regularly. If your phone is lost or damaged or the App is removed, and you had neither turned on the cloud features nor exported, your diaries may be impossible to recover.
 3. Your phone's system automatically backs up the diary database to your own Google account. This is a feature of the phone's system, does not go through us, and is not guaranteed to restore the latest data; images and videos are not included in the automatic backup.
 4. When you write the same diary on several phones, **please sign in with the same Google account on each phone**. Editing the same day's entry on two phones while offline may leave them inconsistent; the App will ask you which copy to keep and cannot guarantee a full merge.
