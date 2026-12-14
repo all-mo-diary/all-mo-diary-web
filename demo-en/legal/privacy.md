@@ -1,6 +1,6 @@
 > **This English translation is provided for demonstration only. If it differs from the Traditional Chinese version, the Traditional Chinese version prevails.**
 
-Effective date: December 14, 2026
+Effective date: December 15, 2026
 
 ## In one sentence
 
@@ -63,6 +63,8 @@ The App uses your Google data in accordance with the Google API Services User Da
 | Access only to files the App created or you chose (`drive.file`) | Storing images, videos and export files | When you turn on "Save images and videos to cloud", or the first time you export or import |
 
 The App does not read any other files in your Drive. We (the developers) do not read the data in your Drive; it is read and written only by the App on your phone.
+
+**Working in the background**: while it exports, imports, gets entries back from the cloud, uploads a lot, or downloads images and videos back to your phone, the App asks the phone to let it go on, so that it finishes even when you switch to another app. During that time an "ongoing work" notification shows how far it is. For work you start yourself, the phone first asks whether to allow notifications; if you don't, the work is finished all the same, only without showing its progress. The App stops when the work is done, and otherwise does not run in the background.
 
 ## 7. Your rights
 
