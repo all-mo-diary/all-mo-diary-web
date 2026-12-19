@@ -1,10 +1,10 @@
 > **This English translation is provided for demonstration only. If it differs from the Traditional Chinese version, the Traditional Chinese version prevails.**
 
-Effective date: December 15, 2026
+Effective date: December 19, 2026
 
 ## In one sentence
 
-**The diaries you write and the images and videos you add are stored only on your phone and in your own Google Drive; our server does not keep them.** We receive your e-mail and debugging data only when you send feedback; when you import an export file from an older version, its diary text is sent to the server for format conversion and is not kept before or after; at all other times the server discards what it handles as soon as it is done.
+**The diaries you write and the images and videos you add are stored only on your phone and in your own Google Drive; our server does not keep them.** We receive your e-mail and debugging data only when you send feedback; when you import an export file from an older version, its diary text is sent to the server for format conversion and is not kept before or after; when you tap "Sign out of all devices", we keep one record that can't be traced back to your e-mail (see the table below); at all other times the server discards what it handles as soon as it is done.
 
 ## 1. Who handles your data
 
@@ -24,6 +24,7 @@ Listed by feature. **We collect nothing that is not listed here**: no location, 
 | Exporting | Encrypted and saved in **your own** Google Drive (the "全心日記" folder); the key is stored in an area of your Drive that only the App can read | Our server receives nothing and never has the key | Kept by you |
 | Importing an export file from an older version whose format is not compatible | After decrypting it on your phone, the App sends the diary data (the user name, and each diary's date, title, body and mood, **without images, videos or e-mail**) to our server for format conversion | That diary data and your sign-in pass | **Not kept or logged, before or after conversion**; at most 5 conversions per account per day, counted only in the server's memory and reset at midnight Taipei time |
 | Sending feedback | Sent to our server and stored in the database | See section 3 | Up to 90 days; may be deleted earlier once debugging is done |
+| Signing out of all devices | Sent to our server and stored in the database | The sign-in pass. The database keeps only one record: your Google account's fixed ID hashed with our key, plus the time you tapped it, used to refuse sign-in passes issued before that time. Neither your e-mail nor the account ID itself is stored | Kept for 180 days, then deleted the next time the server starts (by then every pass issued before it has expired). In addition, the server remembers in memory how many times this account has tapped it today, cleared every day at midnight Taipei time |
 | Usage log on the phone | Only on your phone | We receive nothing (unless you send feedback) | Deleted automatically after 7 days |
 
 In addition, our hosting provider (Render) keeps connection records in its system logs for 7 days; its documentation does not say whether they include your IP address. We do not keep IP addresses ourselves, and our program's logs never contain e-mails or sign-in credentials.
@@ -68,7 +69,7 @@ The App does not read any other files in your Drive. We (the developers) do not 
 
 ## 7. Your rights
 
-Under Taiwan's Personal Data Protection Act, you may exercise the following rights over the data we keep about you (in practice, only feedback): to inquire or review, to request a copy, to supplement or correct, to stop collection, processing or use, and to request deletion.
+Under Taiwan's Personal Data Protection Act, you may exercise the following rights over the data we keep about you (in practice, only feedback and the "Sign out of all devices" record): to inquire or review, to request a copy, to supplement or correct, to stop collection, processing or use, and to request deletion.
 
 - How: e-mail tutorarthurouat@outlook.com with your e-mail address and what you would like done.
 - Time limits: inquiries, reviews and copies are answered within 15 days; corrections, stopping and deletion within 30 days; extended where necessary under the law, with notice to you.
@@ -83,7 +84,7 @@ Under Taiwan's Personal Data Protection Act, you may exercise the following righ
 
 - The phone and the server always talk over an encrypted connection (HTTPS).
 - Export files are fully encrypted, and the key is stored only in your own Drive.
-- The server keeps only feedback; other data (including diary data being converted) is handled in memory and discarded once done.
+- The server keeps only feedback and the "Sign out of all devices" record; other data (including diary data being converted) is handled in memory and discarded once done.
 - Only our admins can view feedback.
 
 ## 10. Changes to this Policy

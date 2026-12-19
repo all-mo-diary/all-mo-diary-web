@@ -64,7 +64,9 @@
   function overview() {
     return {
       fonts_version: fx.release.version,
-      cache: { loaded: true, loaded_at: fx.cacheLoadedAt, fonts_version: fx.release.version },
+      app_config_updated_at: fx.appConfig.updated_at,
+      cache: { loaded: true, loaded_at: fx.cacheLoadedAt, fonts_version: fx.release.version,
+        app_config_updated_at: fx.appConfig.updated_at },
       cache_consistent: true,
       feedback_table_mb: 0.02,
       feedback_table_limit_mb: 150,

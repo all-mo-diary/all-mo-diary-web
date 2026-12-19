@@ -78,7 +78,7 @@ HOME = [
 # 英文翻譯是照哪一版的中文翻的:legal/<doc>.md 的 SHA-256。中文改了就要重翻、再更新這裡。
 LEGAL_SOURCES = {
     "terms": "2ba6b8ab190cac05bdc3f6e0e4092217038cb4039fa65bf6fab9e1c9f92eccfe",
-    "privacy": "75b48a992828dd353fe582fe1ddd4b42119c6325fb90f6ee26c44e760f5eb034",
+    "privacy": "8a14472866bee080f093be45628eb19279dd971251de3be2835115b16febac66",
 }
 
 ADMIN_HTML = [
@@ -119,8 +119,8 @@ ADMIN = [
         "The cache and the database disagree on the version. Go to \"System\" and press \"Reload cache\".",
     ),
     (
-        "上傳的是<strong>字體瘦身工具</strong>產生的 <code>.otf.gz</code>（meta repo 的 tools/字體瘦身.command）。",
-        "Upload the <code>.otf.gz</code> made by the <strong>font subsetting tool</strong> (tools/ in the meta repo).",
+        "上傳的是<strong>字體瘦身工具</strong>產生的 <code>.otf.gz</code>（縮小過、用 gzip 壓縮的字體檔）。",
+        "Upload the <code>.otf.gz</code> made by the <strong>font subsetting tool</strong> (a reduced, gzip-compressed font file).",
     ),
     (
         "修改會先存成草稿，按「發布」才會讓 App 下載新的清單。ID 永遠不可改、不可重用；發布過的字體不能刪除，只能停用。",
@@ -150,8 +150,12 @@ ADMIN = [
         "After publishing, the App gets the new font list at its next update check. Continue?",
     ),
     (
-        '`已發布版本 ${r.version}（${r.count} 個字體）${r.cache_reloaded ? "" : "；快取晚點才會更新"}`',
-        '`Published version ${r.version} (${r.count} fonts)${r.cache_reloaded ? "" : "; the cache will catch up shortly"}`',
+        '`已發布版本 ${r.version}（${r.count} 個字體）${r.cache_reloaded ? "" : CACHE_STALE}`',
+        '`Published version ${r.version} (${r.count} fonts)${r.cache_reloaded ? "" : CACHE_STALE}`',
+    ),
+    (
+        '"。但快取沒有更新，App 還會拿到舊的：請到「系統」按「重新載入快取」"',
+        '". But the cache was not updated, so the App still gets the old settings: go to System and press Reload cache"',
     ),
     ('"已新增，接著上傳字體檔"', '"Added. Now upload the font file"'),
     ('"排序要是整數"', '"Order must be a whole number"'),
@@ -197,8 +201,11 @@ ADMIN = [
     ("`確定刪除 ${email} 的所有意見回饋？無法復原。`", "`Delete all feedback from ${email}? This can't be undone.`"),
     ("`已刪除 ${r.deleted} 則`", "`Deleted ${r.deleted}`"),
     ("沒有記錄檔（「提供建議」不附記錄檔）。", "No log (suggestions come without one)."),
+    ("（內容巢狀太深，無法顯示）", "(nested too deeply to show)"),
     ("<h4>記錄檔（${lines.length} 行）</h4>", "<h4>Log (${lines.length} lines)</h4>"),
     ("<h4>上次結束原因</h4>", "<h4>Last exit reasons</h4>"),
+    ("<h4>原生層當機</h4>", "<h4>Native crash</h4>"),
+    ("<h4>logcat 摘錄</h4>", "<h4>logcat excerpt</h4>"),
     (">關閉</button>", ">Close</button>"),
     ("Email：${esc(f.email)}｜收到：${esc(fmtTime(f.received_at))}｜手機時間：", "Email: ${esc(f.email)} | Received: ${esc(fmtTime(f.received_at))} | Phone time: "),
     (
@@ -218,15 +225,16 @@ ADMIN = [
     (">新增管理員</button>", ">Add admin</button>"),
     ("`確定移除 ${b.dataset.rm}？`", "`Remove ${b.dataset.rm}?`"),
     # 操作紀錄
-    ('login: "登入", logout: "登出", reload_cache: "重新載入快取",', 'login: "Sign in", logout: "Sign out", reload_cache: "Reload cache",'),
+    ('login: "登入", logout: "登出", logout_all: "登出所有裝置", reload_cache: "重新載入快取",',
+     'login: "Sign in", logout: "Sign out", logout_all: "Sign out everywhere", reload_cache: "Reload cache",'),
     (
         'create_font: "新增字體", update_font: "修改字體", delete_font: "刪除字體", upload_font_file: "上傳字體檔", publish_fonts: "發布字體清單",',
         'create_font: "Add font", update_font: "Edit font", delete_font: "Delete font", upload_font_file: "Upload font file", publish_fonts: "Publish font list",',
     ),
     ('put_app_config: "修改 App 版本設定",', 'put_app_config: "Edit app version settings",'),
     (
-        'update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",',
-        'update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",',
+        'get_feedback: "查看意見回饋", update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",',
+        'get_feedback: "Open feedback", update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",',
     ),
     ('add_admin: "新增管理員", remove_admin: "移除管理員",', 'add_admin: "Add admin", remove_admin: "Remove admin",'),
     ('{ ok: "成功", denied: "被拒", failed: "失敗" }', '{ ok: "OK", denied: "Refused", failed: "Failed" }'),
@@ -239,12 +247,20 @@ ADMIN = [
         'Font list version in cache: ${esc(o.cache.loaded ? (o.cache.fonts_version || "not published") : "not loaded")}',
     ),
     ('資料庫的字體清單版本：${esc(o.fonts_version || "還沒發布")}', 'Font list version in database: ${esc(o.fonts_version || "not published")}'),
+    (
+        '快取的 App 版本設定：${esc(o.cache.loaded ? fmtTime(o.cache.app_config_updated_at) : "還沒載入")} 修改的版本',
+        'App version settings in cache: as changed ${esc(o.cache.loaded ? fmtTime(o.cache.app_config_updated_at) : "not loaded")}',
+    ),
+    (
+        '資料庫的 App 版本設定：${esc(fmtTime(o.app_config_updated_at))} 修改的版本',
+        'App version settings in database: as changed ${esc(fmtTime(o.app_config_updated_at))}',
+    ),
     ('<span class="ok">一致</span>', '<span class="ok">Consistent</span>'),
     ('<span class="warn">不一致</span>', '<span class="warn">Inconsistent</span>'),
     ("（快取載入時間 ${esc(fmtTime(o.cache.loaded_at))}）", "(cache loaded ${esc(fmtTime(o.cache.loaded_at))})"),
     (
-        "意見回饋資料表：${o.feedback_table_mb} MB（上限 ${o.feedback_table_limit_mb} MB）｜新的意見回饋 ${o.new_feedback} 則",
-        "Feedback table: ${o.feedback_table_mb} MB (limit ${o.feedback_table_limit_mb} MB) | New feedback: ${o.new_feedback}",
+        "意見回饋資料量：${o.feedback_table_mb} MB（上限 ${o.feedback_table_limit_mb} MB）｜新的意見回饋 ${o.new_feedback} 則",
+        "Feedback data: ${o.feedback_table_mb} MB (limit ${o.feedback_table_limit_mb} MB) | New feedback: ${o.new_feedback}",
     ),
     (">重新載入快取</button>", ">Reload cache</button>"),
     (
@@ -252,6 +268,14 @@ ADMIN = [
         "If data was ever changed directly with SQL, press this or restart the backend.",
     ),
     ('"已重新載入"', '"Reloaded"'),
+    ("<h3>登入狀態</h3>", "<h3>Sign-in sessions</h3>"),
+    (
+        "懷疑後台的登入狀態外流（例如在別人的電腦登入過）時，可以登出這個帳號在所有瀏覽器上的後台，包含這一台。",
+        "If you suspect an admin sign-in has leaked (for example, you signed in on someone else's computer), sign this account out of the console in every browser, including this one.",
+    ),
+    (">登出所有裝置</button>", ">Sign out everywhere</button>"),
+    ("確定登出這個帳號在所有瀏覽器上的後台？這一台也會登出。",
+     "Sign this account out of the console in every browser? This browser will be signed out too."),
     # 多處共用,放最後
     ('"已新增"', '"Added"'),
     ('"已移除"', '"Removed"'),

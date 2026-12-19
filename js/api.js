@@ -13,6 +13,12 @@
   }
 
   // Render 免費方案閒置 15 分鐘會休眠,喚醒約一分鐘:第一次請求給長一點的時間。
+  // A 401 ends the session it was sent with, not whichever is stored by the time the answer arrives:
+  // a slow answer to an old session must not sign out one that has just signed in.
+  function endSession(sent) {
+    if (token() === sent) setToken(null);
+  }
+
   async function call(method, path, body, { timeoutMs = 75000, raw = false } = {}) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -31,12 +37,15 @@
       clearTimeout(timer);
     }
     if (raw && resp.ok) return resp;
-    let data = {};
-    try { data = await resp.json(); } catch (e) { /* 不是 JSON */ }
+    let data = {}, readable = true;
+    try { data = await resp.json(); } catch (e) { readable = false; }
     if (!resp.ok) {
-      if (resp.status === 401) setToken(null);
+      if (resp.status === 401) endSession(t);
       throw { status: resp.status, code: data.code, error: data.error || `後端回應錯誤（${resp.status}）` };
     }
+    // An answer that says it went well but can't be read is an error, not an empty answer: shown as empty,
+    // it would pass for a page with nothing on it.
+    if (!readable) throw { status: resp.status, error: "後端回應的內容看不懂，請重新整理再試" };
     return data;
   }
 
@@ -54,10 +63,14 @@
       xhr.setRequestHeader("Content-Type", "application/gzip");
       xhr.upload.onprogress = (ev) => { if (ev.lengthComputable && onProgress) onProgress(ev.loaded / ev.total); };
       xhr.onload = () => {
-        let data = {};
-        try { data = JSON.parse(xhr.responseText); } catch (e) { /* not JSON */ }
-        if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
-        if (xhr.status === 401) setToken(null);
+        let data = {}, readable = true;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { readable = false; }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          // Same as call(): a success that can't be read is an error, not an upload with nothing to show.
+          if (!readable) return reject({ status: xhr.status, error: "後端回應的內容看不懂，請重新整理再試" });
+          return resolve(data);
+        }
+        if (xhr.status === 401) endSession(t);
         reject({ status: xhr.status, code: data.code, error: data.error || `後端回應錯誤（${xhr.status}）` });
       };
       xhr.onerror = () => reject({ status: 0, error: "連不上後端，請稍後再試" });

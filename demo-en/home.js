@@ -59,14 +59,19 @@
   };
   showTab(new URLSearchParams(location.search).get("doc") || "");
 
+  // With a stored session the console link shows at once: the backend can take a minute to wake up,
+  // and during that minute the admin is still signed in. Only the backend saying no (401, 403) brings
+  // the sign-in button back; the console itself checks again on every request.
   async function showAdmin() {
+    $("admin-link").hidden = false;
+    $("gsi").hidden = true;
     try {
-      const me = await api.call("GET", "/api/admin/me", undefined, { timeoutMs: 20000 });
+      const me = await api.call("GET", "/api/admin/me");
       $("account").textContent = me.email;
-      $("admin-link").hidden = false;
-      $("gsi").hidden = true;
     } catch (e) {
+      if (e.status !== 401 && e.status !== 403) return;
       $("admin-link").hidden = true;
+      $("gsi").hidden = false;
     }
   }
 
@@ -83,24 +88,27 @@
     }
   }
 
-  window.amdHomeGsiReady = function () {
-    if (!cfg.googleClientId || !window.google) return;
+  function showSignIn() {
+    if (!window.google) return;
     google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: onCredential, auto_select: false });
     // A dark button in dark mode; the default outline button becomes a white ring on a dark page.
     const dark = matchMedia("(prefers-color-scheme: dark)").matches;
     google.accounts.id.renderButton($("gsi"), { type: "icon", shape: "circle", theme: dark ? "filled_black" : "outline", size: "large" });
-  };
+  }
 
   // Load Google's sign-in script here rather than with inline onload/onerror attributes, so the
   // page's Content-Security-Policy can forbid inline script entirely.
-  const gsi = document.createElement("script");
-  gsi.src = "https://accounts.google.com/gsi/client?hl=en";
-  gsi.async = true;
-  gsi.addEventListener("load", () => window.amdHomeGsiReady());
-  gsi.addEventListener("error", () => {
-    $("login-note").textContent = "Could not load Google sign-in (browsing the site is not affected).";
-  });
-  document.head.appendChild(gsi);
+  // Without a client ID there is nothing to sign in to: Google's script isn't loaded at all.
+  if (cfg.googleClientId) {
+    const gsi = document.createElement("script");
+    gsi.src = "https://accounts.google.com/gsi/client?hl=en";
+    gsi.async = true;
+    gsi.addEventListener("load", showSignIn);
+    gsi.addEventListener("error", () => {
+      $("login-note").textContent = "Could not load Google sign-in (browsing the site is not affected).";
+    });
+    document.head.appendChild(gsi);
+  }
 
   // A stored admin session survives reloads and new tabs (localStorage).
   if (api.token()) showAdmin();

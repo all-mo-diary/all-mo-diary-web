@@ -19,9 +19,16 @@
     return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} GMT+8`;
   };
   const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1) + " MB";
+  // For what a phone sent (snapshot, log lines): JSON.stringify throws on nesting a few thousand deep,
+  // and one such value must not keep the whole report from opening.
+  const toJson = (value, indent) => {
+    try { return JSON.stringify(value, null, indent); } catch { return "(nested too deeply to show)"; }
+  };
   // Every load takes a number; a slow old response that comes back after a newer one is dropped
   // instead of overwriting the newer screen.
-  const gen = { fonts: 0, feedback: 0, detail: 0 };
+  const gen = { fonts: 0, overview: 0, version: 0, feedback: 0, detail: 0, admins: 0, audit: 0, system: 0 };
+  // Saved in the database, but the copy the app's daily check reads is still the old one.
+  const CACHE_STALE = ". But the cache was not updated, so the App still gets the old settings: go to System and press Reload cache";
   let feedbackFilters = { kind: "", status: "", app_version: "", device_model: "", page: 1 };
   // Font uploads in progress: font id → progress (0–1). Kept here, not on the page: the font list is
   // rebuilt by any edit, publish or tab switch during an upload, and the rebuilt entry must still
@@ -56,7 +63,7 @@
       $("status").hidden = true;
       $("app").hidden = false;
       $("logout").hidden = false;
-      await loadFonts();
+      await loadFonts(true);
     } catch (e) {
       if (e.status === 401 || e.status === 403) return showLogin();
       // Backend asleep or unreachable: the session is still stored; stay so a reload can retry.
@@ -75,16 +82,33 @@
     if (!tab) return;
     for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("active", b.dataset.tab === tab);
     for (const t of TABS) $("tab-" + t).hidden = t !== tab;
-    ({ fonts: loadFonts, version: loadVersion, feedback: loadFeedback, admins: loadAdmins, audit: loadAudit, system: loadSystem })[tab]();
+    ({ fonts: () => loadFonts(true), version: loadVersion, feedback: loadFeedback, admins: loadAdmins, audit: loadAudit, system: loadSystem })[tab]();
   };
 
   // ── Fonts ───────────────────────────────────────────────
-  async function loadFonts() {
+  // The overview (upload configured, cache consistent) only changes with a publish or a cache reload,
+  // so editing a field refetches the font list alone and reuses the last overview. It is fetched again
+  // on entering the tab and after a publish (withOverview).
+  // Asked for but not stored yet: every load fetches it until one is, so a load that starts meanwhile (an
+  // upload ending, a field saved) can't bring back the overview from before a publish. Kept by its own
+  // number, so a fresh one is kept even when the font list it came with is dropped as stale.
+  let fontsOverview = null;
+  let overviewWanted = false;
+
+  async function loadFonts(withOverview) {
     const mine = ++gen.fonts;
+    if (withOverview === true) overviewWanted = true;
     await run(async () => {
-      const [data, o] = await Promise.all([api.call("GET", "/api/admin/fonts"), api.call("GET", "/api/admin/overview")]);
+      const fresh = overviewWanted || !fontsOverview;
+      const ours = fresh ? ++gen.overview : null;
+      const [data, o] = await Promise.all([api.call("GET", "/api/admin/fonts"),
+        fresh ? api.call("GET", "/api/admin/overview") : fontsOverview]);
+      if (fresh && ours === gen.overview) {
+        fontsOverview = o;
+        overviewWanted = false;
+      }
       if (mine !== gen.fonts) return;
-      renderFonts(data, o);
+      renderFonts(data, fontsOverview);
     });
   }
 
@@ -172,7 +196,7 @@
         <div class="row actions"><button id="add-font">Add font</button></div>
       </div>
       <ul class="notes">
-        <li>Upload the <code>.otf.gz</code> made by the <strong>font subsetting tool</strong> (tools/ in the meta repo).</li>
+        <li>Upload the <code>.otf.gz</code> made by the <strong>font subsetting tool</strong> (a reduced, gzip-compressed font file).</li>
         <li>Changes are saved as a draft; the App gets the new list only after "Publish". IDs never change and are never reused; a published font can't be deleted, only disabled.</li>
         <li>"Licensed" is only a label and doesn't block uploads. The built-in Noto Sans TC is not in this list.</li>
         <li>The "source and licence statement" is shown as written on the font settings page and the open-source licences page of the App. Fill it in for fonts whose licence requires naming the source; leave it empty for the rest.</li>
@@ -203,8 +227,8 @@
       if (!confirm("After publishing, the App gets the new font list at its next update check. Continue?")) return;
       run(async () => {
         const r = await api.call("POST", "/api/admin/fonts/publish");
-        message(`Published version ${r.version} (${r.count} fonts)${r.cache_reloaded ? "" : "; the cache will catch up shortly"}`);
-        await loadFonts();
+        message(`Published version ${r.version} (${r.count} fonts)${r.cache_reloaded ? "" : CACHE_STALE}`, r.cache_reloaded ? "" : "warn");
+        await loadFonts(true);
       });
     };
     $("add-font").onclick = () => run(async () => {
@@ -267,8 +291,10 @@
 
   // ── App version and forced update ───────────────────────
   async function loadVersion() {
+    const mine = ++gen.version;
     await run(async () => {
       const c = await api.call("GET", "/api/admin/app-config");
+      if (mine !== gen.version) return;
       $("tab-version").innerHTML = `<div class="card">
         <p class="muted">Use a forced update only for serious problems or legal conflicts; it only reaches phones that are online and run the daily check. The reason written here is shown on screen.</p>
         <div class="form">
@@ -282,12 +308,13 @@
       $("cfg-save").onclick = () => {
         if (!confirm("Saving takes effect immediately. Continue?")) return;
         run(async () => {
-          await api.call("PUT", "/api/admin/app-config", {
+          const r = await api.call("PUT", "/api/admin/app-config", {
             min_app_version: $("cfg-min").value.trim(), force_reason: $("cfg-reason").value,
             update_url: $("cfg-url").value.trim(), announcement: $("cfg-ann").value,
           });
+          message("Saved" + (r.cache_reloaded ? "" : CACHE_STALE), r.cache_reloaded ? "" : "warn");
           await loadVersion();
-        }, "Saved");
+        });
       };
     });
   }
@@ -356,12 +383,20 @@
 
   function renderLogs(logs) {
     if (!logs) return '<p class="muted">No log (suggestions come without one).</p>';
-    const lines = (logs.logs || []).map((l) => {
+    // The attachment is whatever the phone sent. Reports stored before the backend checked its shape
+    // can hold anything, and each must still open (its delete button is in this view): a list that
+    // isn't one is skipped, and a line that isn't an object is shown as raw JSON.
+    if (typeof logs !== "object" || Array.isArray(logs)) logs = { text: toJson(logs) };
+    const lines = (Array.isArray(logs.logs) ? logs.logs : []).map((l) => {
+      if (!l || typeof l !== "object" || Array.isArray(l)) return toJson(l);
       const { t, lv, c, ...rest } = l;
-      return `${t} ${String(lv).toUpperCase().padEnd(5)} ${c} ${Object.keys(rest).length ? JSON.stringify(rest) : ""}`;
+      return `${t} ${String(lv).toUpperCase().padEnd(5)} ${c} ${Object.keys(rest).length ? toJson(rest) : ""}`;
     });
     return `<h4>Log (${lines.length} lines)</h4><pre class="log">${esc(lines.join("\n"))}</pre>
-      ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>Last exit reasons</h4><pre class="log">${esc(JSON.stringify(logs.exit_reasons, null, 1))}</pre>` : ""}
+      ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>Last exit reasons</h4><pre class="log">${esc(toJson(logs.exit_reasons, 1))}</pre>` : ""}
+      ${logs.logs !== undefined && !Array.isArray(logs.logs) ? `<pre class="log">${esc(toJson(logs.logs))}</pre>` : ""}
+      ${logs.native_crash ? `<h4>Native crash</h4><pre class="log">${esc(typeof logs.native_crash === "string" ? logs.native_crash : toJson(logs.native_crash))}</pre>` : ""}
+      ${logs.logcat ? `<h4>logcat excerpt</h4><pre class="log">${esc(typeof logs.logcat === "string" ? logs.logcat : toJson(logs.logcat))}</pre>` : ""}
       ${logs.text ? `<pre class="log">${esc(logs.text)}</pre>` : ""}`;
   }
 
@@ -382,7 +417,7 @@
           <button id="fb-save" class="primary">Save</button>
           <button id="fb-delete" class="danger">Delete</button>
         </div>
-        <h4>Snapshot</h4><pre class="log">${esc(JSON.stringify(f.snapshot, null, 1))}</pre>
+        <h4>Snapshot</h4><pre class="log">${esc(toJson(f.snapshot, 1))}</pre>
         ${renderLogs(f.logs)}
       </div>`;
       $("fb-close").onclick = () => { $("fb-detail").innerHTML = ""; };
@@ -400,8 +435,10 @@
 
   // ── Admins ──────────────────────────────────────────────
   async function loadAdmins() {
+    const mine = ++gen.admins;
     await run(async () => {
       const data = await api.call("GET", "/api/admin/admins");
+      if (mine !== gen.admins) return;
       $("tab-admins").innerHTML = `<div class="card">
         <div class="scroll-x"><table><thead><tr><th>Email</th><th>Note</th><th></th></tr></thead><tbody>
         ${data.admins.map((a) => `<tr><td class="lead">${esc(a.email)}</td><td class="line minor breakable">${esc(a.note)}</td>
@@ -423,22 +460,25 @@
   }
 
   // ── Audit log ───────────────────────────────────────────
-  // Read-only: who changed what in this console, newest first. The backend records every write and
-  // every refused request (router-backend shared/audit_log.py) and keeps 180 days.
+  // Read-only: who changed what in this console, newest first. The backend records every write, every
+  // refused request and every opened feedback report (router-backend shared/audit_log.py) and keeps
+  // 180 days.
   const AUDIT_ACTIONS = {
-    login: "Sign in", logout: "Sign out", reload_cache: "Reload cache",
+    login: "Sign in", logout: "Sign out", logout_all: "Sign out everywhere", reload_cache: "Reload cache",
     create_font: "Add font", update_font: "Edit font", delete_font: "Delete font", upload_font_file: "Upload font file", publish_fonts: "Publish font list",
     put_app_config: "Edit app version settings",
-    update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",
+    get_feedback: "Open feedback", update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",
     add_admin: "Add admin", remove_admin: "Remove admin",
   };
   const AUDIT_RESULTS = { ok: "OK", denied: "Refused", failed: "Failed" };
   let auditRows = [];
 
   async function loadAudit(more) {
+    const mine = ++gen.audit;
     await run(async () => {
       const before = more && auditRows.length ? "?before=" + auditRows[auditRows.length - 1].id : "";
       const data = await api.call("GET", "/api/admin/audit" + before);
+      if (mine !== gen.audit) return;
       auditRows = more ? auditRows.concat(data.items) : data.items;
       const label = (a) => AUDIT_ACTIONS[String(a).split(".").pop()] || a;
       $("tab-audit").innerHTML = `<div class="card">
@@ -456,18 +496,34 @@
 
   // ── System ──────────────────────────────────────────────
   async function loadSystem() {
+    const mine = ++gen.system;
     await run(async () => {
       const o = await api.call("GET", "/api/admin/overview");
+      if (mine !== gen.system) return;
       $("tab-system").innerHTML = `<div class="card">
         <p>Font list version in cache: ${esc(o.cache.loaded ? (o.cache.fonts_version || "not published") : "not loaded")}<br>
         Font list version in database: ${esc(o.fonts_version || "not published")}<br>
+        App version settings in cache: as changed ${esc(o.cache.loaded ? fmtTime(o.cache.app_config_updated_at) : "not loaded")}<br>
+        App version settings in database: as changed ${esc(fmtTime(o.app_config_updated_at))}<br>
         ${o.cache_consistent ? '<span class="ok">Consistent</span>' : '<span class="warn">Inconsistent</span>'}
         <span class="muted">(cache loaded ${esc(fmtTime(o.cache.loaded_at))})</span></p>
-        <p>Feedback table: ${o.feedback_table_mb} MB (limit ${o.feedback_table_limit_mb} MB) | New feedback: ${o.new_feedback}</p>
+        <p>Feedback data: ${o.feedback_table_mb} MB (limit ${o.feedback_table_limit_mb} MB) | New feedback: ${o.new_feedback}</p>
         <button id="reload-cache">Reload cache</button>
         <p class="muted">If data was ever changed directly with SQL, press this or restart the backend.</p>
+      </div>
+      <div class="card"><h3>Sign-in sessions</h3>
+        <p class="muted">If you suspect an admin sign-in has leaked (for example, you signed in on someone else's computer), sign this account out of the console in every browser, including this one.</p>
+        <button id="logout-all" class="danger">Sign out everywhere</button>
       </div>`;
       $("reload-cache").onclick = () => run(async () => { await api.call("POST", "/api/admin/cache/reload"); await loadSystem(); }, "Reloaded");
+      $("logout-all").onclick = () => {
+        if (!confirm("Sign this account out of the console in every browser? This browser will be signed out too.")) return;
+        run(async () => {
+          await api.call("POST", "/api/admin/logout-all");
+          api.setToken(null);
+          showLogin();
+        });
+      };
     });
   }
 
