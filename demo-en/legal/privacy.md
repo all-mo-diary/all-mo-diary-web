@@ -4,7 +4,7 @@ Effective date: December 26, 2026
 
 ## In one sentence
 
-**The diaries you write and the images and videos you add are stored only on your phone and in your own Google Drive; our server does not keep them.** We receive your e-mail and debugging data only when you send feedback; when you tap "Sign out of all devices", we keep one record that can't be traced back to your e-mail (see the table below); at all other times the server discards what it handles as soon as it is done. App versions up to and including 2.6.0 have one exception: when you import an export file from a still older version, its diary text is sent to the server for format conversion and is not kept before or after.
+**The diaries you write and the images and videos you add are stored only on your phone and in your own Google Drive; our server does not keep them.** We receive your e-mail and debugging data only when you send feedback; when you import an export file from an older version, its diary text is sent to the server for format conversion and is not kept before or after; when you tap "Sign out of all devices", we keep one record that can't be traced back to your e-mail (see the table below); at all other times the server discards what it handles as soon as it is done.
 
 ## 1. Who handles your data
 
@@ -22,8 +22,7 @@ Listed by feature. **We collect nothing that is not listed here**: no location, 
 | Downloading fonts | Downloaded to your phone from the font's public download address | Our server only provides the download address | The font stays on your phone; you can delete it in "Font settings" |
 | Turning on "Sync diaries to cloud" or "Save images and videos to cloud" | Stored in **your own** Google Drive | Our server receives nothing | Kept by your Google account until you delete it. If you delete an image or video in Drive that an entry still uses, the App may take it out of the trash or upload it again; to delete it completely, remove it from the entry in the App. Images and videos that no entry uses are moved to your Drive's trash by the App once 7 days have passed since they were uploaded |
 | Exporting | Encrypted and saved in **your own** Google Drive (the "全心日記" folder); the key is stored in an area of your Drive that only the App can read | Our server receives nothing and never has the key | Kept by you |
-| Importing an export file from an older version whose format is not compatible (App 2.7.0 and later) | Converted on your phone; it is not sent anywhere | Nothing | — |
-| Importing an export file from an older version whose format is not compatible (App versions up to and including 2.6.0) | After decrypting it on your phone, the App sends the diary data (the user name, and each diary's date, title, body and mood, **without images, videos or e-mail**) to our server for format conversion | That diary data and your sign-in pass | **Not kept or logged, before or after conversion**; at most 5 conversions per account per day, counted only in the server's memory and reset at midnight Taipei time |
+| Importing an export file from an older version whose format is not compatible | After decrypting it on your phone, the App sends the diary data (the user name, and each diary's date, title, body and mood, **without images, videos or e-mail**) to our server for format conversion | That diary data and your sign-in pass | **Not kept or logged, before or after conversion**; at most 5 conversions per account per day, counted only in the server's memory and reset at midnight Taipei time |
 | Sending feedback | Sent to our server and stored in the database | See section 3 | Up to 90 days; may be deleted earlier once debugging is done. In addition, the server remembers in memory how many times this account has tried to send feedback today (counted by the account's fixed ID), cleared every day at midnight Taipei time and never written to the database |
 | Signing out of all devices | Sent to our server and stored in the database | The sign-in pass. The database keeps only one record: your Google account's fixed ID hashed with our key, plus the time you tapped it, used to refuse sign-in passes issued before that time. Neither your e-mail nor the account ID itself is stored | Kept for 180 days, then deleted the next time the server starts (by then every pass issued before it has expired). In addition, the server remembers in memory how many times this account has tapped it today, cleared every day at midnight Taipei time |
 | Signing in with Google on the website (the sign-in button on the home page) | The sign-in credential is sent to our server, which checks whether you are an administrator | The sign-in credential (containing your Google account's fixed ID and e-mail) | Discarded after use and never written to the database; the server remembers in memory how many times this account has tried to sign in today (counted by the account's fixed ID), cleared every day at midnight Taipei time. For administrators, the console sign-in session and an activity log are kept (time, account, what was done and the result, without content or IP address, for 180 days); if a removed administrator connects with an old session, one refused record is kept too |
@@ -44,7 +43,7 @@ After you tap "Send", the App first lists the items to be sent; nothing is sent 
 
 - Providing updates and the font list, and preventing abuse (update checks).
 - Replying to you and finding and fixing problems (feedback).
-- Converting the format of export files from older versions (only App versions up to and including 2.6.0, when importing).
+- Converting the format of export files from older versions (when importing).
 
 We do not use your data for anything else, and we never sell or rent it or use it for advertising.
 
@@ -87,7 +86,7 @@ Under Taiwan's Personal Data Protection Act, you may exercise the following righ
 
 - The phone and the server always talk over an encrypted connection (HTTPS).
 - Export files are fully encrypted, and the key is stored only in your own Drive.
-- The server keeps only feedback, administrators' sign-in sessions and activity log, and the "Sign out of all devices" record; other data (including diary data being converted for App versions up to and including 2.6.0) is handled in memory and discarded once done.
+- The server keeps only feedback, administrators' sign-in sessions and activity log, and the "Sign out of all devices" record; other data (including diary data being converted) is handled in memory and discarded once done.
 - Only our admins can view feedback.
 
 ## 10. Changes to this Policy
