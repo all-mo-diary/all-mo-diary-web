@@ -24,6 +24,8 @@
   const toJson = (value, indent) => {
     try { return JSON.stringify(value, null, indent); } catch { return "(nested too deeply to show)"; }
   };
+  // A value the phone sent, as text. String() alone throws on an object whose toString isn't a function.
+  const asText = (value) => (typeof value === "string" ? value : String(toJson(value)));
   // Every load takes a number; a slow old response that comes back after a newer one is dropped
   // instead of overwriting the newer screen.
   const gen = { fonts: 0, overview: 0, version: 0, feedback: 0, detail: 0, admins: 0, audit: 0, system: 0 };
@@ -300,7 +302,7 @@
         <div class="form">
           <label class="field">Minimum usable App version (x.y.z)<input id="cfg-min" class="short" value="${esc(c.min_app_version)}"></label>
           <label class="field">Reason for the forced update<textarea id="cfg-reason" maxlength="300">${esc(c.force_reason)}</textarea></label>
-          <label class="field">Update link (https://; may be empty before listing)<input id="cfg-url" value="${esc(c.update_url)}"></label>
+          <label class="field">Update link (the app's website or GitHub release; can be left empty)<input id="cfg-url" value="${esc(c.update_url)}"></label>
           <label class="field">Announcement (shown once at the App's daily check; empty shows nothing)<input id="cfg-ann" value="${esc(c.announcement)}" maxlength="300"></label>
         </div>
         <p class="muted">Last changed: ${esc(fmtTime(c.updated_at))} ${esc(c.updated_by)}</p>
@@ -390,14 +392,14 @@
     const lines = (Array.isArray(logs.logs) ? logs.logs : []).map((l) => {
       if (!l || typeof l !== "object" || Array.isArray(l)) return toJson(l);
       const { t, lv, c, ...rest } = l;
-      return `${t} ${String(lv).toUpperCase().padEnd(5)} ${c} ${Object.keys(rest).length ? toJson(rest) : ""}`;
+      return `${asText(t)} ${asText(lv).toUpperCase().padEnd(5)} ${asText(c)} ${Object.keys(rest).length ? toJson(rest) : ""}`;
     });
     return `<h4>Log (${lines.length} lines)</h4><pre class="log">${esc(lines.join("\n"))}</pre>
       ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>Last exit reasons</h4><pre class="log">${esc(toJson(logs.exit_reasons, 1))}</pre>` : ""}
       ${logs.logs !== undefined && !Array.isArray(logs.logs) ? `<pre class="log">${esc(toJson(logs.logs))}</pre>` : ""}
-      ${logs.native_crash ? `<h4>Native crash</h4><pre class="log">${esc(typeof logs.native_crash === "string" ? logs.native_crash : toJson(logs.native_crash))}</pre>` : ""}
-      ${logs.logcat ? `<h4>logcat excerpt</h4><pre class="log">${esc(typeof logs.logcat === "string" ? logs.logcat : toJson(logs.logcat))}</pre>` : ""}
-      ${logs.text ? `<pre class="log">${esc(logs.text)}</pre>` : ""}`;
+      ${logs.native_crash ? `<h4>Native crash</h4><pre class="log">${esc(asText(logs.native_crash))}</pre>` : ""}
+      ${logs.logcat ? `<h4>logcat excerpt</h4><pre class="log">${esc(asText(logs.logcat))}</pre>` : ""}
+      ${logs.text ? `<pre class="log">${esc(asText(logs.text))}</pre>` : ""}`;
   }
 
   async function showFeedback(id) {
@@ -467,7 +469,7 @@
     login: "Sign in", logout: "Sign out", logout_all: "Sign out everywhere", reload_cache: "Reload cache",
     create_font: "Add font", update_font: "Edit font", delete_font: "Delete font", upload_font_file: "Upload font file", publish_fonts: "Publish font list",
     put_app_config: "Edit app version settings",
-    get_feedback: "Open feedback", update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",
+    list_feedback: "Feedback list opened", get_feedback: "Open feedback", update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",
     add_admin: "Add admin", remove_admin: "Remove admin",
   };
   const AUDIT_RESULTS = { ok: "OK", denied: "Refused", failed: "Failed" };

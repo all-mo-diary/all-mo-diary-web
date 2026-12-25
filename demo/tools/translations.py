@@ -77,8 +77,8 @@ HOME = [
 
 # 英文翻譯是照哪一版的中文翻的:legal/<doc>.md 的 SHA-256。中文改了就要重翻、再更新這裡。
 LEGAL_SOURCES = {
-    "terms": "2ba6b8ab190cac05bdc3f6e0e4092217038cb4039fa65bf6fab9e1c9f92eccfe",
-    "privacy": "f1ff862330bc5be0a8e6ed41ed891cf68d218f4999ad97dba082c94e6a34645b",
+    "terms": "c2bc1ec55d331902465906cfe1776cd9d965155a8ca2160acf582cae1c2705ea",
+    "privacy": "975f42452b7d0a07ad406b1e11327f08f694f64b0bd52446a5e1d350aed088d4",
 }
 
 ADMIN_HTML = [
@@ -170,7 +170,7 @@ ADMIN = [
     ),
     ("最低可用 App 版本（x.y.z）", "Minimum usable App version (x.y.z)"),
     ("強制更新的原因", "Reason for the forced update"),
-    ("更新連結（https://，上架前可以留空）", "Update link (https://; may be empty before listing)"),
+    ("更新連結（App 的網站或 GitHub Release，可以留空）", "Update link (the app's website or GitHub release; can be left empty)"),
     ("公告（App 每日檢查時顯示一次，留空就不顯示）", "Announcement (shown once at the App's daily check; empty shows nothing)"),
     ("最後修改：", "Last changed: "),
     ('id="cfg-save" class="primary">儲存</button>', 'id="cfg-save" class="primary">Save</button>'),
@@ -233,8 +233,8 @@ ADMIN = [
     ),
     ('put_app_config: "修改 App 版本設定",', 'put_app_config: "Edit app version settings",'),
     (
-        'get_feedback: "查看意見回饋", update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",',
-        'get_feedback: "Open feedback", update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",',
+        'list_feedback: "查看意見回饋清單", get_feedback: "查看意見回饋", update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",',
+        'list_feedback: "Feedback list opened", get_feedback: "Open feedback", update_feedback: "Edit feedback", delete_feedback: "Delete feedback", delete_feedback_by_email: "Delete feedback by email",',
     ),
     ('add_admin: "新增管理員", remove_admin: "移除管理員",', 'add_admin: "Add admin", remove_admin: "Remove admin",'),
     ('{ ok: "成功", denied: "被拒", failed: "失敗" }', '{ ok: "OK", denied: "Refused", failed: "Failed" }'),
