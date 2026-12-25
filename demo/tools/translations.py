@@ -77,8 +77,8 @@ HOME = [
 
 # 英文翻譯是照哪一版的中文翻的:legal/<doc>.md 的 SHA-256。中文改了就要重翻、再更新這裡。
 LEGAL_SOURCES = {
-    "terms": "c2bc1ec55d331902465906cfe1776cd9d965155a8ca2160acf582cae1c2705ea",
-    "privacy": "975f42452b7d0a07ad406b1e11327f08f694f64b0bd52446a5e1d350aed088d4",
+    "terms": "2ba6b8ab190cac05bdc3f6e0e4092217038cb4039fa65bf6fab9e1c9f92eccfe",
+    "privacy": "6672f41f64032922b1626baafe1d6985287532a5a6c8a1344b3e10edd39dff27",
 }
 
 ADMIN_HTML = [
