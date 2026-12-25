@@ -23,6 +23,8 @@
   const toJson = (value, indent) => {
     try { return JSON.stringify(value, null, indent); } catch { return "（內容巢狀太深，無法顯示）"; }
   };
+  // A value the phone sent, as text. String() alone throws on an object whose toString isn't a function.
+  const asText = (value) => (typeof value === "string" ? value : String(toJson(value)));
   // Every load takes a number; a slow old response that comes back after a newer one is dropped
   // instead of overwriting the newer screen.
   const gen = { fonts: 0, overview: 0, version: 0, feedback: 0, detail: 0, admins: 0, audit: 0, system: 0 };
@@ -299,7 +301,7 @@
         <div class="form">
           <label class="field">最低可用 App 版本（x.y.z）<input id="cfg-min" class="short" value="${esc(c.min_app_version)}"></label>
           <label class="field">強制更新的原因<textarea id="cfg-reason" maxlength="300">${esc(c.force_reason)}</textarea></label>
-          <label class="field">更新連結（https://，上架前可以留空）<input id="cfg-url" value="${esc(c.update_url)}"></label>
+          <label class="field">更新連結（App 的網站或 GitHub Release，可以留空）<input id="cfg-url" value="${esc(c.update_url)}"></label>
           <label class="field">公告（App 每日檢查時顯示一次，留空就不顯示）<input id="cfg-ann" value="${esc(c.announcement)}" maxlength="300"></label>
         </div>
         <p class="muted">最後修改：${esc(fmtTime(c.updated_at))} ${esc(c.updated_by)}</p>
@@ -389,14 +391,14 @@
     const lines = (Array.isArray(logs.logs) ? logs.logs : []).map((l) => {
       if (!l || typeof l !== "object" || Array.isArray(l)) return toJson(l);
       const { t, lv, c, ...rest } = l;
-      return `${t} ${String(lv).toUpperCase().padEnd(5)} ${c} ${Object.keys(rest).length ? toJson(rest) : ""}`;
+      return `${asText(t)} ${asText(lv).toUpperCase().padEnd(5)} ${asText(c)} ${Object.keys(rest).length ? toJson(rest) : ""}`;
     });
     return `<h4>記錄檔（${lines.length} 行）</h4><pre class="log">${esc(lines.join("\n"))}</pre>
       ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>上次結束原因</h4><pre class="log">${esc(toJson(logs.exit_reasons, 1))}</pre>` : ""}
       ${logs.logs !== undefined && !Array.isArray(logs.logs) ? `<pre class="log">${esc(toJson(logs.logs))}</pre>` : ""}
-      ${logs.native_crash ? `<h4>原生層當機</h4><pre class="log">${esc(typeof logs.native_crash === "string" ? logs.native_crash : toJson(logs.native_crash))}</pre>` : ""}
-      ${logs.logcat ? `<h4>logcat 摘錄</h4><pre class="log">${esc(typeof logs.logcat === "string" ? logs.logcat : toJson(logs.logcat))}</pre>` : ""}
-      ${logs.text ? `<pre class="log">${esc(logs.text)}</pre>` : ""}`;
+      ${logs.native_crash ? `<h4>原生層當機</h4><pre class="log">${esc(asText(logs.native_crash))}</pre>` : ""}
+      ${logs.logcat ? `<h4>logcat 摘錄</h4><pre class="log">${esc(asText(logs.logcat))}</pre>` : ""}
+      ${logs.text ? `<pre class="log">${esc(asText(logs.text))}</pre>` : ""}`;
   }
 
   async function showFeedback(id) {
@@ -466,7 +468,7 @@
     login: "登入", logout: "登出", logout_all: "登出所有裝置", reload_cache: "重新載入快取",
     create_font: "新增字體", update_font: "修改字體", delete_font: "刪除字體", upload_font_file: "上傳字體檔", publish_fonts: "發布字體清單",
     put_app_config: "修改 App 版本設定",
-    get_feedback: "查看意見回饋", update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",
+    list_feedback: "查看意見回饋清單", get_feedback: "查看意見回饋", update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",
     add_admin: "新增管理員", remove_admin: "移除管理員",
   };
   const AUDIT_RESULTS = { ok: "成功", denied: "被拒", failed: "失敗" };
