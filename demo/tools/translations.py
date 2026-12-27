@@ -102,6 +102,7 @@ ADMIN = [
     (">排序<input", ">Order<input"),
     ("> 停用</label>", "> Disabled</label>"),
     ('<div class="field">檔案', '<div class="field">File'),
+    ('aria-label="檔案"', 'aria-label="File"'),
     (
         ">安裝後 ${mb(f.font_bytes)}，下載 ${mb(f.download_bytes)}</span>",
         ">Installed ${mb(f.font_bytes)}, download ${mb(f.download_bytes)}</span>",
@@ -158,7 +159,7 @@ ADMIN = [
         '". But the cache was not updated, so the App still gets the old settings: go to System and press Reload cache"',
     ),
     ('"已新增，接著上傳字體檔"', '"Added. Now upload the font file"'),
-    ('"排序要是整數"', '"Order must be a whole number"'),
+    ('"排序要是整數，最多 9 位數"', '"Order must be a whole number of at most nine digits"'),
     ('"已存成草稿"', '"Saved as draft"'),
     ('"確定刪除這個字體？"', '"Delete this font?"'),
     ('"請上傳字體瘦身工具產生的 .otf.gz"', '"Upload the .otf.gz made by the font subsetting tool"'),
@@ -200,7 +201,11 @@ ADMIN = [
     (">全部刪除</button>", ">Delete all</button>"),
     ("`確定刪除 ${email} 的所有意見回饋？無法復原。`", "`Delete all feedback from ${email}? This can't be undone.`"),
     ("`已刪除 ${r.deleted} 則`", "`Deleted ${r.deleted}`"),
-    ("沒有記錄檔（「提供建議」不附記錄檔）。", "No log (suggestions come without one)."),
+    ("意見回饋的資料量已滿，這一則的記錄檔沒有收。", "Feedback storage was full, so the log of this report was not kept."),
+    (
+        '沒有記錄檔${report.kind === "suggestion" ? "（「提供建議」不附記錄檔）" : ""}。',
+        'No log${report.kind === "suggestion" ? " (suggestions come without one)" : ""}.',
+    ),
     ("（內容巢狀太深，無法顯示）", "(nested too deeply to show)"),
     ("<h4>記錄檔（${lines.length} 行）</h4>", "<h4>Log (${lines.length} lines)</h4>"),
     ("<h4>上次結束原因</h4>", "<h4>Last exit reasons</h4>"),
@@ -212,7 +217,8 @@ ADMIN = [
         "App ${esc(f.app_version)}（${esc(f.build_number)}）｜${esc(f.device_model)}｜${esc(f.os_version)}｜安裝 ID ",
         "App ${esc(f.app_version)} (${esc(f.build_number)}) | ${esc(f.device_model)} | ${esc(f.os_version)} | Install ID ",
     ),
-    ('placeholder="處理備註"', 'placeholder="Handling note"'),
+    ('>狀態<select id="fb-status">', '>Status<select id="fb-status">'),
+    (">處理備註<input", ">Handling note<input"),
     ('id="fb-save" class="primary">儲存</button>', 'id="fb-save" class="primary">Save</button>'),
     ('id="fb-delete" class="danger">刪除</button>', 'id="fb-delete" class="danger">Delete</button>'),
     ("<h4>快照</h4>", "<h4>Snapshot</h4>"),
@@ -242,6 +248,10 @@ ADMIN = [
     (">載入更早的</button>", ">Load older</button>"),
     ("只能看，不能改或刪；保留 180 天。", "Read-only: nothing here can be edited or deleted. Kept for 180 days."),
     # 系統
+    (
+        "意見回饋的資料量已達上限（${o.feedback_table_limit_mb} MB），目前不收記錄檔。",
+        "Feedback data has reached the limit (${o.feedback_table_limit_mb} MB); logs are not accepted for now.",
+    ),
     (
         '快取的字體清單版本：${esc(o.cache.loaded ? (o.cache.fonts_version || "還沒發布") : "還沒載入")}',
         'Font list version in cache: ${esc(o.cache.loaded ? (o.cache.fonts_version || "not published") : "not loaded")}',
