@@ -24,6 +24,10 @@
   const toJson = (value, indent) => {
     try { return JSON.stringify(value, null, indent); } catch { return "(nested too deeply to show)"; }
   };
+  // A font's place in the list: a whole number of at most nine digits (the backend's rule too), else null.
+  // parseInt would take "12abc" for 12.
+  const SORT_RULE = "Order must be a whole number of at most nine digits";
+  const sortNumber = (text) => (/^[+-]?\d{1,9}$/.test(text) ? Number(text) : null);
   // A value the phone sent, as text. String() alone throws on an object whose toString isn't a function.
   const asText = (value) => (typeof value === "string" ? value : String(toJson(value)));
   // Every load takes a number; a slow old response that comes back after a newer one is dropped
@@ -166,7 +170,7 @@
               <div class="file-info">${f.download_url
                 ? `<span title="${esc(f.file_name)}">Installed ${mb(f.font_bytes)}, download ${mb(f.download_bytes)}</span>`
                 : '<span class="muted">Not uploaded</span>'}
-                <input type="file" accept=".gz,application/gzip" data-upload="${f.id}" ${o.fonts_upload_configured && !uploading.has(f.id) ? "" : "disabled"}>
+                <input type="file" aria-label="File" accept=".gz,application/gzip" data-upload="${f.id}" ${o.fonts_upload_configured && !uploading.has(f.id) ? "" : "disabled"}>
                 <progress data-progress="${f.id}" max="1" value="${uploading.get(f.id) || 0}" ${uploading.has(f.id) ? "" : "hidden"}></progress>
               </div>
             </div>
@@ -234,8 +238,9 @@
       });
     };
     $("add-font").onclick = () => run(async () => {
-      const sort = parseInt($("new-font-sort").value || "0", 10);
-      await api.call("POST", "/api/admin/fonts", { name: $("new-font-name").value, sort: isNaN(sort) ? 0 : sort,
+      const sort = sortNumber($("new-font-sort").value.trim() || "0");
+      if (sort === null) throw { error: SORT_RULE };
+      await api.call("POST", "/api/admin/fonts", { name: $("new-font-name").value, sort,
         licensed: $("new-font-licensed").checked, attribution: $("new-font-attribution").value });
       for (const id of NEW_FONT_FIELDS) $(id).value = "";
       $("new-font-licensed").checked = false;
@@ -245,7 +250,7 @@
       el.onchange = () => {
         const f = el.dataset.f;
         let value = el.type === "checkbox" ? el.checked : el.value;
-        if (f === "sort") { value = parseInt(value, 10); if (isNaN(value)) return message("Order must be a whole number", "warn"); }
+        if (f === "sort") { value = sortNumber(value.trim()); if (value === null) return message(SORT_RULE, "warn"); }
         const sent = el.value;
         run(async () => {
           await api.call("PATCH", "/api/admin/fonts/" + el.dataset.font, { [f]: value });
@@ -331,6 +336,15 @@
       const q = new URLSearchParams(Object.entries(feedbackFilters).filter(([, v]) => v)).toString();
       const data = await api.call("GET", "/api/admin/feedback?" + q);
       if (mine !== gen.feedback) return;
+      // A version or phone model that no report has any more (the last one was just deleted) isn't in its
+      // list, which would read 全部 above an empty list. Back to all of them then.
+      const gone = [["app_version", data.app_versions], ["device_model", data.device_models]]
+        .filter(([key, values]) => feedbackFilters[key] && !values.includes(feedbackFilters[key]));
+      if (gone.length) {
+        for (const [key] of gone) feedbackFilters[key] = "";
+        feedbackFilters.page = 1;
+        return loadFeedback();
+      }
       const opt = (values, labels, current) => '<option value="">All</option>' +
         values.map((v) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(labels ? labels[v] : v)}</option>`).join("");
       // The version and the phone model go under the description: as columns of their own they
@@ -359,7 +373,7 @@
         <div id="fb-detail"></div>
         <div class="card"><h3>Personal data deletion request</h3>
           <p class="muted">Delete all feedback from one e-mail (Privacy Policy, section 7).</p>
-          <div class="row"><input id="del-email" class="field-wide" placeholder="email@example.com"><button id="del-email-btn" class="danger">Delete all</button></div>
+          <div class="toolbar"><label class="field field-wide">Email<input id="del-email" placeholder="email@example.com"></label><button id="del-email-btn" class="danger">Delete all</button></div>
         </div>`;
       const set = (k) => (ev) => { feedbackFilters[k] = ev.target.value; feedbackFilters.page = 1; loadFeedback(); };
       $("f-kind").onchange = set("kind");
@@ -383,8 +397,13 @@
     });
   }
 
-  function renderLogs(logs) {
-    if (!logs) return '<p class="muted">No log (suggestions come without one).</p>';
+  function renderLogs(report) {
+    let logs = report.logs;
+    if (!logs) {
+      // The backend marks a report whose logs it had no room for.
+      if (report.snapshot && report.snapshot.attachment_dropped) return '<p class="warn">Feedback storage was full, so the log of this report was not kept.</p>';
+      return `<p class="muted">No log${report.kind === "suggestion" ? " (suggestions come without one)" : ""}.</p>`;
+    }
     // The attachment is whatever the phone sent. Reports stored before the backend checked its shape
     // can hold anything, and each must still open (its delete button is in this view): a list that
     // isn't one is skipped, and a line that isn't an object is shown as raw JSON.
@@ -413,14 +432,14 @@
         <p>${esc(f.description).replace(/\n/g, "<br>")}</p>
         <p class="muted">Email: ${esc(f.email)} | Received: ${esc(fmtTime(f.received_at))} | Phone time: ${esc(fmtTime(f.device_time))}<br>
         App ${esc(f.app_version)} (${esc(f.build_number)}) | ${esc(f.device_model)} | ${esc(f.os_version)} | Install ID ${esc(f.install_id)}</p>
-        <div class="row">
-          <select id="fb-status">${Object.keys(STATUS).map((s) => `<option value="${s}" ${s === f.status ? "selected" : ""}>${STATUS[s]}</option>`).join("")}</select>
-          <input id="fb-note" class="grow" value="${esc(f.admin_note)}" placeholder="Handling note">
+        <div class="toolbar">
+          <label class="field">Status<select id="fb-status">${Object.keys(STATUS).map((s) => `<option value="${s}" ${s === f.status ? "selected" : ""}>${STATUS[s]}</option>`).join("")}</select></label>
+          <label class="field grow">Handling note<input id="fb-note" value="${esc(f.admin_note)}"></label>
           <button id="fb-save" class="primary">Save</button>
           <button id="fb-delete" class="danger">Delete</button>
         </div>
         <h4>Snapshot</h4><pre class="log">${esc(toJson(f.snapshot, 1))}</pre>
-        ${renderLogs(f.logs)}
+        ${renderLogs(f)}
       </div>`;
       $("fb-close").onclick = () => { $("fb-detail").innerHTML = ""; };
       $("fb-save").onclick = () => run(async () => {
@@ -502,7 +521,9 @@
     await run(async () => {
       const o = await api.call("GET", "/api/admin/overview");
       if (mine !== gen.system) return;
-      $("tab-system").innerHTML = `<div class="card">
+      const full = o.feedback_table_mb >= o.feedback_table_limit_mb;
+      $("tab-system").innerHTML = `${full ? `<div class="banner warn">Feedback data has reached the limit (${o.feedback_table_limit_mb} MB); logs are not accepted for now.</div>` : ""}
+      <div class="card">
         <p>Font list version in cache: ${esc(o.cache.loaded ? (o.cache.fonts_version || "not published") : "not loaded")}<br>
         Font list version in database: ${esc(o.fonts_version || "not published")}<br>
         App version settings in cache: as changed ${esc(o.cache.loaded ? fmtTime(o.cache.app_config_updated_at) : "not loaded")}<br>

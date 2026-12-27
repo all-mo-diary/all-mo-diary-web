@@ -18,8 +18,8 @@
 | 頁面 | 內容 |
 |---|---|
 | `index.html` | 首頁：App 介紹、「你的日記只在你手上」、下載、字體（App 提供的字體與各自的來源，授權要求標示來源的字體在這裡照原文標示）。上方的頁籤可以在同一頁切換到使用者條款、隱私權政策（網址會帶 `?doc=terms` / `?doc=privacy`，可以直接分享）。右上角可以用 Google 登入：一般使用者登入沒有作用；管理員登入後才出現「管理後台」的入口。 |
-| `legal.html?doc=terms` / `privacy` | 條款與政策的單獨頁面，內容和首頁頁籤是同一份。App 內與 Google 同意畫面連的是這個網址，所以保留。 |
-| `admin.html` | 管理後台，六個分頁：字體（字體清單的編輯，包含每個字體的來源／授權說明；上傳字體檔、發布）、App 版本（強制更新門檻、原因、公告）、意見回饋、管理員、操作紀錄（誰在後台做了什麼、有沒有成功，只能看）、系統（快取與資料庫的版本、重新載入快取）。 |
+| `legal.html?doc=terms` / `privacy` | 條款與政策的單獨頁面，內容和首頁頁籤是同一份。Google 同意畫面連的是這個網址，所以保留。 |
+| `admin.html` | 管理後台，六個分頁：字體（字體清單的編輯，包含每個字體的來源／授權說明；上傳字體檔、發布）、App 版本（強制更新門檻、原因、公告）、意見回饋、管理員、操作紀錄（誰在後台做了什麼、有沒有成功，只能看）、系統（快取與資料庫的版本、重新載入快取、登出所有裝置）。 |
 | `demo/`、`demo-en/` | 首頁與管理後台的示範版（中文、英文），不連後端，見 [`demo/README.md`](demo/README.md)。 |
 
 ### 系統架構
@@ -42,7 +42,7 @@ all-mo-diary/                    ← meta repo，本機開發統一入口，本�
 Google 的 ID token 大約一小時就過期，不能當長期憑證，否則後台開著超過一小時就會在操作中途失效。所以：
 
 - 管理員登入時，網頁把 Google 的憑證送到後端，後端驗證後發一張我們自己的 session token；之後的請求都帶這張（`js/api.js`）。
-- session token 存在這個瀏覽器的 `localStorage`，關掉分頁、重新整理、重開瀏覽器都還是登入狀態；滑動式有效期，連續 90 天沒用才過期。後端回 401 時才清掉，讓使用者重新登入。
+- session token 存在這個瀏覽器的 `localStorage`，關掉分頁、重新整理、重開瀏覽器都還是登入狀態；滑動式有效期，連續 90 天沒用就過期，而且不論多常用，登入 180 天後都要重新登入。後端回 401 時才清掉，讓使用者重新登入。
 - 首頁的 Google 登入，憑證也只送到後端確認是不是管理員，用完即丟。
 
 ### 下載點：APK 放在 App repo 的 GitHub Release
@@ -111,7 +111,7 @@ python3 -m http.server 8010
 ### 2.（要試管理後台時）接上本機的後端
 
 1. 照 `router-backend` 的 README 把後端跑在本機，全心日記的設定裡 allowed origins 要包含 `http://localhost:8010`。
-2. 暫時改 `js/config.js` 的 `apiBase` 成本機後端的網址加上 `/all-mo-diary`，`googleClientId` 改成上一步的測試用戶端（後端的 `ALL_MO_DIARY__GOOGLE_CLIENT_ID` 也要是同一個）。**試完改回正式的值，不要提交。**
+2. 暫時改 `js/config.js` 的 `apiBase` 成本機後端的網址加上 `/all-mo-diary`，`googleClientId` 改成上一步的測試用戶端（後端的 `ALL_MO_DIARY__GOOGLE_CLIENT_ID` 也要是同一個）。`index.html` 與 `admin.html` 最上面的 `Content-Security-Policy` 只准連正式的後端，`connect-src` 裡的後端網址也要一起換成本機的，例如 `http://localhost:5010`，不然瀏覽器會擋下。**試完全部改回正式的值，不要提交。**
 3. 重新整理首頁 → 右上角用第一位管理員的帳號登入 → 出現「管理後台」。
 
 按 `Control + C` 停止網頁伺服器。
@@ -160,8 +160,8 @@ The two parts are deliberately separate; the report is background, the guide is 
 | Page | Content |
 |---|---|
 | `index.html` | Home page: about the app, "your diary stays with you", download, fonts (the fonts the app offers and where each comes from; a font whose licence requires naming its source is credited here in the licence's own wording). Tabs at the top switch to the Terms of Use and Privacy Policy on the same page (the address carries `?doc=terms` / `?doc=privacy`, so it can be shared). Google sign-in at the top right: ordinary users get nothing; an admin gets the "管理後台" (admin console) link. |
-| `legal.html?doc=terms` / `privacy` | Stand-alone pages for the terms and policy, the same text as the home page tabs. The app and Google's consent screen link here, so it stays. |
-| `admin.html` | Admin console with six tabs: Fonts (edit the font list, including each font's source and licence statement; upload font files, publish), App version (forced-update threshold, reason, announcement), Feedback, Admins, Audit log (who did what in the console and whether it went through; read-only), System (cache and database versions, reload cache). |
+| `legal.html?doc=terms` / `privacy` | Stand-alone pages for the terms and policy, the same text as the home page tabs. Google's consent screen links here, so it stays. |
+| `admin.html` | Admin console with six tabs: Fonts (edit the font list, including each font's source and licence statement; upload font files, publish), App version (forced-update threshold, reason, announcement), Feedback, Admins, Audit log (who did what in the console and whether it went through; read-only), System (cache and database versions, reload cache, sign out everywhere). |
 | `demo/`, `demo-en/` | Demo versions of the home page and console (Chinese, English) that never contact the backend; see [`demo/README.md`](demo/README.md). |
 
 ### System Architecture
@@ -184,7 +184,7 @@ The home page shows the console link only after an admin signs in, but that is a
 Google's ID token expires after about an hour and cannot be the long-term credential, or the console would fail mid-task after an hour. So:
 
 - When an admin signs in, the page sends the Google credential to the backend, which verifies it and issues our own session token; later requests carry that token (`js/api.js`).
-- The session token is kept in this browser's `localStorage`, so closing the tab, reloading or restarting the browser keeps you signed in; it expires only after 90 days without use (sliding). It is cleared only when the backend answers 401, so the user signs in again.
+- The session token is kept in this browser's `localStorage`, so closing the tab, reloading or restarting the browser keeps you signed in; it expires after 90 days without use (sliding), and 180 days after signing in however often it is used. It is cleared only when the backend answers 401, so the user signs in again.
 - The home page's Google sign-in sends the credential to the backend only to check for an admin, and it is then discarded.
 
 ### Download: The APK Lives on the App Repo's GitHub Release
@@ -253,7 +253,7 @@ To try Google sign-in locally, create a separate test OAuth client with `http://
 ### 2. (To Try the Admin Console) Connect a Local Backend
 
 1. Run the backend locally as described in the `router-backend` README, with `http://localhost:8010` among all-mo-diary's allowed origins.
-2. Temporarily set `apiBase` in `js/config.js` to the local backend's address plus `/all-mo-diary`, and `googleClientId` to the test client from the previous step (the backend's `ALL_MO_DIARY__GOOGLE_CLIENT_ID` must be the same one). **Change them back afterwards; never commit them.**
+2. Temporarily set `apiBase` in `js/config.js` to the local backend's address plus `/all-mo-diary`, and `googleClientId` to the test client from the previous step (the backend's `ALL_MO_DIARY__GOOGLE_CLIENT_ID` must be the same one). The `Content-Security-Policy` at the top of `index.html` and `admin.html` allows only the production backend: also change the backend's address in its `connect-src` to the local one, e.g. `http://localhost:5010`, or the browser blocks the calls. **Change everything back afterwards; never commit it.**
 3. Reload the home page → sign in at the top right with the first admin's account → the console link appears.
 
 Press `Control + C` to stop the web server.

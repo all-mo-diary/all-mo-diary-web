@@ -27,7 +27,7 @@
 
   // The introduction and the two documents are tabs on this page. ?doc=privacy opens that document
   // directly, and switching tabs updates the address so it can be copied. legal.html stays for the
-  // links inside the app and on Google's consent screen.
+  // link on Google's consent screen.
   const DOCS = { terms: "使用者條款", privacy: "隱私權政策" };
   const loaded = {};
   async function showTab(doc) {
@@ -38,6 +38,11 @@
     document.title = doc ? DOCS[doc] + " - 全心日記" : "全心日記";
     history.replaceState(null, "", doc ? "?doc=" + doc : location.pathname);
     if (!doc) return;
+    // Only if that tab is still the one shown: a slow load, whether it succeeds or fails, must not cover
+    // a tab picked meanwhile.
+    const show = (html) => {
+      if (!$("doc").hidden && document.querySelector("#tabs button.active").dataset.doc === doc) $("doc").innerHTML = html;
+    };
     if (!loaded[doc]) {
       $("doc").innerHTML = '<p class="muted">載入中…</p>';
       try {
@@ -45,12 +50,10 @@
         if (!r.ok) throw new Error();
         loaded[doc] = window.renderMarkdown(await r.text());
       } catch (e) {
-        $("doc").innerHTML = "<p>載入失敗，請重新整理。</p>";
-        return;
+        return show("<p>載入失敗，請重新整理。</p>");
       }
     }
-    // Only if that tab is still the one shown: a slow load must not cover a tab picked meanwhile.
-    if (!$("doc").hidden && document.querySelector("#tabs button.active").dataset.doc === doc) $("doc").innerHTML = loaded[doc];
+    show(loaded[doc]);
   }
   $("tabs").onclick = (ev) => {
     const b = ev.target.closest("button");
