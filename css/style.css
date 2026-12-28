@@ -108,6 +108,8 @@ input, select, textarea {
    on :root it would put a white box behind the Google sign-in button (its iframe is light). */
 @media (prefers-color-scheme: dark) { input, select, textarea { color-scheme: dark; } }
 textarea { width: 100%; min-height: 4em; }
+/* Text that couldn't be saved stays in its field, marked. */
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); }
 :root { --danger: #bc4339; --ok: #23805a; --warn: #956500; }
 @media (prefers-color-scheme: dark) { :root { --danger: #f59a92; --ok: #8ed6b5; --warn: #f6cf7a; } }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -125,7 +127,12 @@ progress { width: 10em; }
    home and legal pages also use (main, cards, tabs, tables) are scoped to it: those pages keep
    their narrower reading column and bordered tables. */
 .console main { max-width: 1120px; padding: 24px 20px 40px; }
+/* A long account wraps in the header; the title and the button next to it stay on one line. */
+.console header.top { white-space: nowrap; }
+.console #who { white-space: normal; overflow-wrap: anywhere; }
 .console .card { padding: 24px; margin-bottom: 20px; }
+/* A long string without spaces (a link in a feedback report, an e-mail address) wraps as well. */
+.console .card p { overflow-wrap: anywhere; }
 .console .card > :first-child { margin-top: 0; }
 .console .card > :last-child { margin-bottom: 0; }
 .console h3 { font-size: 16px; margin: 0 0 6px; }
