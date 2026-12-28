@@ -19,12 +19,12 @@
     if (token() === sent) setToken(null);
   }
 
-  async function call(method, path, body, { timeoutMs = 75000, raw = false } = {}) {
+  // session: the sign-in to send, the stored one unless said otherwise (null: none).
+  async function call(method, path, body, { timeoutMs = 75000, raw = false, session = token() } = {}) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     const headers = {};
-    const t = token();
-    if (t) headers["Authorization"] = "Bearer " + t;
+    if (session) headers["Authorization"] = "Bearer " + session;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     let resp;
     try {
@@ -40,7 +40,7 @@
     let data = {}, readable = true;
     try { data = await resp.json(); } catch (e) { readable = false; }
     if (!resp.ok) {
-      if (resp.status === 401) endSession(t);
+      if (resp.status === 401) endSession(session);
       throw { status: resp.status, code: data.code, error: data.error || `後端回應錯誤（${resp.status}）` };
     }
     // An answer that says it went well but can't be read is an error, not an empty answer: shown as empty,

@@ -81,12 +81,13 @@
   async function onCredential(resp) {
     $("login-note").textContent = "Checking… (the backend may be waking up; up to about a minute)";
     try {
-      const data = await api.call("POST", "/api/admin/login", { credential: resp.credential });
+      // Without the stored session, and without touching it when this fails: another tab may have signed in
+      // since this one was opened.
+      const data = await api.call("POST", "/api/admin/login", { credential: resp.credential }, { session: null });
       api.setToken(data.token);
       $("login-note").textContent = "";
       await showAdmin();
     } catch (e) {
-      api.setToken(null);
       $("login-note").textContent = e.status === 403 ? "Signed in. This account is not an admin; the site has nothing else to offer." : e.error;
     }
   }
