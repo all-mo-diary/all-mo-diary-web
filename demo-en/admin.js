@@ -78,9 +78,18 @@
     }
   }
 
-  $("logout").onclick = () => run(async () => {
-    try { await api.call("POST", "/api/admin/logout"); } finally { api.setToken(null); showLogin(); }
-  });
+  // This browser is signed out first and the backend told after: its answer can take long or never come, and
+  // whoever opens the site here meanwhile must not find the session. Without an answer the backend keeps it
+  // until it expires.
+  $("logout").onclick = async () => {
+    const session = api.token();
+    api.setToken(null);
+    $("app").hidden = $("logout").hidden = true;
+    $("status-msg").textContent = "Signing out…";
+    $("status").hidden = false;
+    try { await api.call("POST", "/api/admin/logout", undefined, { timeoutMs: 10000, session }); } catch { /* signed out here all the same */ }
+    showLogin();
+  };
 
   const TABS = ["fonts", "version", "feedback", "admins", "audit", "system"];
   $("tabs").onclick = (ev) => {
@@ -91,7 +100,39 @@
     ({ fonts: () => loadFonts(true), version: loadVersion, feedback: loadFeedback, admins: loadAdmins, audit: loadAudit, system: loadSystem })[tab]();
   };
 
+  // What was changed in a form since it was drawn and, as "was", what those fields held then. Fields that
+  // weren't touched aren't sent, so a page that has been open for long can't put old values back; and the
+  // backend doesn't save over a field that someone else has changed meanwhile.
+  // `read` gives the fields as they are on the page, `loaded` is the backend's answer they were drawn from. A
+  // field is compared with how it was drawn, not with `loaded`: an <input> drops line breaks.
+  function changesIn(read, loaded) {
+    const drawn = read();
+    return () => {
+      const now = read(), changes = { was: {} };
+      for (const key of Object.keys(now)) {
+        if (now[key] === drawn[key]) continue;
+        changes[key] = now[key];
+        changes.was[key] = loaded[key];
+      }
+      return changes;
+    };
+  }
+
   // ── Fonts ───────────────────────────────────────────────
+  // Edits still on their way. Each waits for the ones before it, and a publish waits for them all: requests
+  // sent together can arrive in any order, and an older text, or a publish without the last edit, would win.
+  // Uploads aren't in here: they take minutes, and nothing has to wait for them.
+  const saving = new Set();
+  function inTurn(save) {
+    const turn = Promise.allSettled([...saving]).then(save);
+    saving.add(turn);
+    const done = () => saving.delete(turn);
+    turn.then(done, done);
+    return turn;
+  }
+  // 新增字體 has been pressed and not answered yet. Pressing it again must not add the font twice.
+  let adding = false;
+
   // The overview (upload configured, cache consistent) only changes with a publish or a cache reload,
   // so editing a field refetches the font list alone and reuses the last overview. It is fetched again
   // on entering the tab and after a publish (withOverview).
@@ -232,20 +273,27 @@
     $("publish-fonts").onclick = () => {
       if (!confirm("After publishing, the App gets the new font list at its next update check. Continue?")) return;
       run(async () => {
+        const failed = (await Promise.allSettled([...saving])).find((edit) => edit.status === "rejected");
+        if (failed) throw { ...failed.reason, error: `${failed.reason.error}. The edit just made was not saved, so nothing was published` };
         const r = await api.call("POST", "/api/admin/fonts/publish");
         message(`Published version ${r.version} (${r.count} fonts)${r.cache_reloaded ? "" : CACHE_STALE}`, r.cache_reloaded ? "" : "warn");
         await loadFonts(true);
       });
     };
-    $("add-font").onclick = () => run(async () => {
-      const sort = sortNumber($("new-font-sort").value.trim() || "0");
-      if (sort === null) throw { error: SORT_RULE };
-      await api.call("POST", "/api/admin/fonts", { name: $("new-font-name").value, sort,
-        licensed: $("new-font-licensed").checked, attribution: $("new-font-attribution").value });
-      for (const id of NEW_FONT_FIELDS) $(id).value = "";
-      $("new-font-licensed").checked = false;
-      await loadFonts();
-    }, "Added. Now upload the font file");
+    $("add-font").onclick = async () => {
+      if (adding) return;
+      adding = true;
+      await run(async () => {
+        const sort = sortNumber($("new-font-sort").value.trim() || "0");
+        if (sort === null) throw { error: SORT_RULE };
+        await api.call("POST", "/api/admin/fonts", { name: $("new-font-name").value, sort,
+          licensed: $("new-font-licensed").checked, attribution: $("new-font-attribution").value });
+        for (const id of NEW_FONT_FIELDS) $(id).value = "";
+        $("new-font-licensed").checked = false;
+        await loadFonts();
+      }, "Added. Now upload the font file");
+      adding = false;
+    };
     document.querySelectorAll("[data-font]").forEach((el) => {
       el.onchange = () => {
         const f = el.dataset.f;
@@ -253,7 +301,7 @@
         if (f === "sort") { value = sortNumber(value.trim()); if (value === null) return message(SORT_RULE, "warn"); }
         const sent = el.value;
         run(async () => {
-          await api.call("PATCH", "/api/admin/fonts/" + el.dataset.font, { [f]: value });
+          await inTurn(() => api.call("PATCH", "/api/admin/fonts/" + el.dataset.font, { [f]: value }));
           // What was sent is saved now, so it no longer counts as text being typed. Otherwise a field
           // that still has the cursor (the window lost focus, not the field) would hold the redraw
           // back for good: it never reports being left again, and the saved text is not a change.
@@ -312,13 +360,14 @@
         </div>
         <p class="muted">Last changed: ${esc(fmtTime(c.updated_at))} ${esc(c.updated_by)}</p>
         <button id="cfg-save" class="primary">Save</button></div>`;
+      const changes = changesIn(() => ({
+        min_app_version: $("cfg-min").value.trim(), force_reason: $("cfg-reason").value,
+        update_url: $("cfg-url").value.trim(), announcement: $("cfg-ann").value,
+      }), c);
       $("cfg-save").onclick = () => {
         if (!confirm("Saving takes effect immediately. Continue?")) return;
         run(async () => {
-          const r = await api.call("PUT", "/api/admin/app-config", {
-            min_app_version: $("cfg-min").value.trim(), force_reason: $("cfg-reason").value,
-            update_url: $("cfg-url").value.trim(), announcement: $("cfg-ann").value,
-          });
+          const r = await api.call("PUT", "/api/admin/app-config", changes());
           message("Saved" + (r.cache_reloaded ? "" : CACHE_STALE), r.cache_reloaded ? "" : "warn");
           await loadVersion();
         });
@@ -343,6 +392,11 @@
       if (gone.length) {
         for (const [key] of gone) feedbackFilters[key] = "";
         feedbackFilters.page = 1;
+        return loadFeedback();
+      }
+      // Past the last page: the only report on it was just deleted. The last page there is now, then.
+      if (!data.items.length && data.page > 1) {
+        feedbackFilters.page = Math.max(Math.ceil(data.total / data.per_page), 1);
         return loadFeedback();
       }
       const opt = (values, labels, current) => '<option value="">All</option>' +
@@ -442,8 +496,9 @@
         ${renderLogs(f)}
       </div>`;
       $("fb-close").onclick = () => { $("fb-detail").innerHTML = ""; };
+      const changes = changesIn(() => ({ status: $("fb-status").value, admin_note: $("fb-note").value }), f);
       $("fb-save").onclick = () => run(async () => {
-        await api.call("PATCH", "/api/admin/feedback/" + id, { status: $("fb-status").value, admin_note: $("fb-note").value });
+        await api.call("PATCH", "/api/admin/feedback/" + id, changes());
         await loadFeedback();
       }, "Saved");
       $("fb-delete").onclick = () => {

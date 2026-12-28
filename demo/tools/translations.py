@@ -78,7 +78,7 @@ HOME = [
 # 英文翻譯是照哪一版的中文翻的:legal/<doc>.md 的 SHA-256。中文改了就要重翻、再更新這裡。
 LEGAL_SOURCES = {
     "terms": "2ba6b8ab190cac05bdc3f6e0e4092217038cb4039fa65bf6fab9e1c9f92eccfe",
-    "privacy": "6672f41f64032922b1626baafe1d6985287532a5a6c8a1344b3e10edd39dff27",
+    "privacy": "f77450d79fb7507f19c34b51d63d73a2cabbd0d89ecb1683ddfacbb24e552b1f",
 }
 
 ADMIN_HTML = [
@@ -96,6 +96,7 @@ ADMIN_HTML = [
 ]
 
 ADMIN = [
+    ('"登出中…"', '"Signing out…"'),
     # 字體
     ('"checked" : ""}> 有授權</label>', '"checked" : ""}> Licensed</label>'),
     (">名稱<input", ">Name<input"),
@@ -153,6 +154,10 @@ ADMIN = [
     (
         '`已發布版本 ${r.version}（${r.count} 個字體）${r.cache_reloaded ? "" : CACHE_STALE}`',
         '`Published version ${r.version} (${r.count} fonts)${r.cache_reloaded ? "" : CACHE_STALE}`',
+    ),
+    (
+        "。剛才的修改沒有存，所以也沒有發布`",
+        ". The edit just made was not saved, so nothing was published`",
     ),
     (
         '"。但快取沒有更新，App 還會拿到舊的：請到「系統」按「重新載入快取」"',

@@ -43,7 +43,8 @@ Google 的 ID token 大約一小時就過期，不能當長期憑證，否則後
 
 - 管理員登入時，網頁把 Google 的憑證送到後端，後端驗證後發一張我們自己的 session token；之後的請求都帶這張（`js/api.js`）。
 - session token 存在這個瀏覽器的 `localStorage`，關掉分頁、重新整理、重開瀏覽器都還是登入狀態；滑動式有效期，連續 90 天沒用就過期，而且不論多常用，登入 180 天後都要重新登入。後端回 401 時才清掉，讓使用者重新登入。
-- 首頁的 Google 登入，憑證也只送到後端確認是不是管理員，用完即丟。
+- 首頁的 Google 登入，憑證也只送到後端確認是不是管理員，用完即丟。登入沒有成功時，不動已經存著的 session token：可能是另一個分頁剛登入的。
+- 按「登出」時先清掉這個瀏覽器的 session token，再告訴後端，最多等 10 秒：後端沒有回應時，這個瀏覽器也不會還留著登入狀態。
 
 ### 下載點：APK 放在 App repo 的 GitHub Release
 
@@ -56,6 +57,11 @@ App 還沒上架 Google Play，首頁的「下載最新版全心日記」連到 
 ### 慢回應不能蓋掉新畫面
 
 後台每次讀取都拿一個編號，比較慢的舊回應晚回來時直接丟掉，不覆蓋比較新的畫面。字體上傳中的狀態記在模組層級（`uploading`），不記在畫面上：上傳期間任何編輯、發布、切換頁籤都會重畫字體清單，重畫後的那個字體仍然要顯示進度、不能再開第二次上傳。上傳請求的每一種結束方式（成功、網路錯誤、逾時、中斷）都會解除鎖定。
+
+### 兩個人同時改，或同一個人連續改
+
+- 「App 版本」與意見回饋的狀態、備註，只送出這次改過的欄位，並附上打開時的內容（`was`）。那個欄位已經被別人改成別的內容時，後端回 409、不儲存，畫面上打的字留著。沒動過的欄位不送，所以開著很久的頁面不會把舊的內容寫回去。
+- 字體的每個欄位離開時各自儲存，照順序一個一個送；按「發布」會先等剛才的修改都存好，有一個沒存成功就不發布。同時送出的請求，到達的順序不一定，不排隊的話，舊的內容可能蓋掉新的，發布出去的清單也可能少了剛才的修改。
 
 ### 後端在休眠時
 
@@ -185,7 +191,8 @@ Google's ID token expires after about an hour and cannot be the long-term creden
 
 - When an admin signs in, the page sends the Google credential to the backend, which verifies it and issues our own session token; later requests carry that token (`js/api.js`).
 - The session token is kept in this browser's `localStorage`, so closing the tab, reloading or restarting the browser keeps you signed in; it expires after 90 days without use (sliding), and 180 days after signing in however often it is used. It is cleared only when the backend answers 401, so the user signs in again.
-- The home page's Google sign-in sends the credential to the backend only to check for an admin, and it is then discarded.
+- The home page's Google sign-in sends the credential to the backend only to check for an admin, and it is then discarded. A sign-in that fails leaves the stored session token alone: another tab may have just signed in.
+- "Sign out" clears this browser's session token first and tells the backend after, waiting at most 10 seconds, so the browser doesn't stay signed in when the backend doesn't answer.
 
 ### Download: The APK Lives on the App Repo's GitHub Release
 
@@ -198,6 +205,11 @@ The app is not yet on Google Play, so the home page's download button links to a
 ### A Slow Response Must Not Overwrite a Newer Screen
 
 Every console load takes a number; a slow old response that arrives after a newer one is dropped instead of overwriting the newer screen. Font uploads in progress are tracked at module level (`uploading`), not on the page: any edit, publish or tab switch during an upload rebuilds the font list, and the rebuilt entry must still show the progress and not offer a second upload. Every way an upload request can end (success, network error, timeout, abort) releases the lock.
+
+### Two People Editing at Once, or One Person Editing Quickly
+
+- App version, and the status and note of a feedback report, send only the fields that were changed, along with what each held when the page was drawn (`was`). If someone else has changed that field to something else meanwhile, the backend answers 409 and saves nothing; what was typed stays on the page. Untouched fields aren't sent, so a page left open for a long time can't put old values back.
+- Every font field saves itself when it is left, one request at a time and in order; "Publish" waits for the edits just made and doesn't go ahead if one of them failed. Requests sent together can arrive in any order: without the queue an older text could replace a newer one, or a published list could miss the last edit.
 
 ### When the Backend Is Asleep
 
