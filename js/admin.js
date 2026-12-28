@@ -27,6 +27,12 @@
   // parseInt would take "12abc" for 12.
   const SORT_RULE = "排序要是整數，最多 9 位數";
   const sortNumber = (text) => (/^[+-]?\d{1,9}$/.test(text) ? Number(text) : null);
+  // Whether version a (x.y.z) is newer than b. Text in another form is neither: the backend refuses it.
+  const newerVersion = (a, b) => {
+    const [x, y] = [a, b].map((text) => (/^\d+\.\d+\.\d+$/.test(text) ? text.split(".").map(Number) : null));
+    const at = x && y ? x.findIndex((n, i) => n !== y[i]) : -1;
+    return at >= 0 && x[at] > y[at];
+  };
   // A value the phone sent, as text. String() alone throws on an object whose toString isn't a function.
   const asText = (value) => (typeof value === "string" ? value : String(toJson(value)));
   // Every load takes a number; a slow old response that comes back after a newer one is dropped
@@ -118,8 +124,9 @@
   }
 
   // ── Fonts ───────────────────────────────────────────────
-  // Edits still on their way. Each waits for the ones before it, and a publish waits for them all: requests
-  // sent together can arrive in any order, and an older text, or a publish without the last edit, would win.
+  // Edits still on their way: changes, new fonts and deletions. Each waits for the ones before it, and a publish
+  // waits for them all: requests sent together can arrive in any order, and an older text, or a publish without
+  // the last edit, would win.
   // Uploads aren't in here: they take minutes, and nothing has to wait for them.
   const saving = new Set();
   function inTurn(save) {
@@ -140,6 +147,8 @@
   // number, so a fresh one is kept even when the font list it came with is dropped as stale.
   let fontsOverview = null;
   let overviewWanted = false;
+  // The font list as last loaded.
+  let fontsData = null;
 
   async function loadFonts(withOverview) {
     const mine = ++gen.fonts;
@@ -154,31 +163,35 @@
         overviewWanted = false;
       }
       if (mine !== gen.fonts) return;
-      renderFonts(data, fontsOverview);
+      fontsData = data;
+      renderFonts();
     });
   }
 
   // The new-font form isn't saved until 新增字體 is pressed, and a redraw rebuilds its fields: what was
   // typed there is carried over, and cleared once the font has been added.
   const NEW_FONT_FIELDS = ["new-font-name", "new-font-sort", "new-font-attribution"];
+  const isBox = (el) => el.matches("[type=checkbox]");
+  const isText = (el) => el.matches("textarea, input:not([type=checkbox]):not([type=file])");
+  // The same field after a redraw; "" for a file picker or a delete button.
+  const fieldSelector = (el) => (el.id ? "#" + el.id
+    : el.dataset.font ? `[data-font="${el.dataset.font}"][data-f="${el.dataset.f}"]` : "");
+  // Changes to the list that aren't saved: still on their way, or text that was refused. By field, with what the
+  // field shows. An earlier edit can finish saving, and everything is drawn again, before they are answered.
+  const unsaved = new Map();
   let fontsRedrawWaiting = false;
 
-  function renderFonts(data, o) {
-    // A redraw replaces every field. One that is being typed in would lose its text — an earlier
-    // save or an upload can finish while a statement is being written — so the redraw waits until
-    // that field is left. A font's own field left with a change saves itself and reloads; anything
-    // else reloads here.
-    const editing = document.activeElement;
-    const typing = !!editing && $("tab-fonts").contains(editing)
-      && editing.matches("textarea, input:not([type=checkbox]):not([type=file])");
+  function renderFonts() {
+    const data = fontsData, o = fontsOverview;
+    // A redraw replaces every field. In the one being typed in, that would take away the cursor and a character
+    // that is only half composed — an earlier save or an upload can finish while a statement is being written —
+    // so the redraw waits until that field is left.
+    const editing = $("tab-fonts").contains(document.activeElement) ? document.activeElement : null;
+    const typing = !!editing && isText(editing);
     if (typing && editing.value !== editing.defaultValue) {
       if (!fontsRedrawWaiting) {
         fontsRedrawWaiting = true;
-        editing.addEventListener("blur", () => {
-          fontsRedrawWaiting = false;
-          const savesItself = editing.dataset.font && editing.value !== editing.defaultValue;
-          if (!savesItself) loadFonts();
-        }, { once: true });
+        editing.addEventListener("blur", () => { fontsRedrawWaiting = false; loadFonts(); }, { once: true });
       }
       return;
     }
@@ -188,6 +201,8 @@
     const draft = NEW_FONT_FIELDS.map((id) => ($(id) ? $(id).value : ""));
     const draftLicensed = !!$("new-font-licensed") && $("new-font-licensed").checked;
     const release = data.release;
+    // The version is the time of publishing in UTC, so the Taipei time stands next to it.
+    const current = release ? `${release.version}（${fmtTime(release.published_at)}）` : "沒有";
     const publishedIds = new Set(release ? release.content.fonts.map((f) => f.id) : []);
     const unpublished = data.fonts.some((f) => f.download_url && (!f.published ||
       JSON.stringify(pick(f)) !== JSON.stringify(pick(release.content.fonts.find((r) => r.id === f.id) || {}))));
@@ -222,7 +237,7 @@
       ${o.fonts_upload_configured ? "" : '<div class="banner warn">後端還沒設定字體的 GitHub repo（ALL_MO_DIARY__FONTS_REPO、ALL_MO_DIARY__GITHUB_TOKEN），目前不能上傳。</div>'}
       ${o.cache_consistent ? "" : '<div class="banner warn">快取版本和資料庫版本不一致，請到「系統」按「重新載入快取」。</div>'}
       <div class="card">
-        <div class="row"><h3>字體清單</h3><span class="muted">目前發布：${esc(release ? release.version : "沒有")}</span>
+        <div class="row"><h3>字體清單</h3><span class="muted">目前發布：${esc(current)}</span>
           ${unpublished ? '<span class="pill warn">草稿有未發布的修改</span>' : '<span class="pill">和發布版本一樣</span>'}
           <button id="publish-fonts" class="primary push">發布</button></div>
         ${items || '<p class="muted">還沒有字體</p>'}
@@ -249,15 +264,18 @@
       </ul>`;
     NEW_FONT_FIELDS.forEach((id, i) => { $(id).value = draft[i]; });
     $("new-font-licensed").checked = draftLicensed;
+    for (const [field, edit] of unsaved) {
+      const el = $("tab-fonts").querySelector(field);
+      if (!el) continue;  // the font has been deleted
+      if (isBox(el)) el.checked = edit.shown; else el.value = edit.shown;
+      if (edit.refused) el.setAttribute("aria-invalid", "true");
+    }
     bindFonts();
-    if (typing) {
-      // The cursor stays in the field it was in (the field itself is a new element now).
-      const same = editing.id ? $(editing.id)
-        : document.querySelector(`[data-font="${editing.dataset.font}"][data-f="${editing.dataset.f}"]`);
-      if (same) {
-        same.focus();
-        same.setSelectionRange(editing.selectionStart, editing.selectionEnd);
-      }
+    // The cursor stays in the field it was in (the field itself is a new element now).
+    const same = editing && fieldSelector(editing) && $("tab-fonts").querySelector(fieldSelector(editing));
+    if (same) {
+      same.focus({ preventScroll: true });
+      if (typing) same.setSelectionRange(editing.selectionStart, editing.selectionEnd);
     }
   }
 
@@ -282,37 +300,62 @@
     $("add-font").onclick = async () => {
       if (adding) return;
       adding = true;
+      const sent = NEW_FONT_FIELDS.map((id) => [id, $(id).value]);
+      const licensed = $("new-font-licensed").checked;
       await run(async () => {
-        const sort = sortNumber($("new-font-sort").value.trim() || "0");
+        const [name, order, attribution] = sent.map(([, text]) => text);
+        const sort = sortNumber(order.trim() || "0");
         if (sort === null) throw { error: SORT_RULE };
-        await api.call("POST", "/api/admin/fonts", { name: $("new-font-name").value, sort,
-          licensed: $("new-font-licensed").checked, attribution: $("new-font-attribution").value });
-        for (const id of NEW_FONT_FIELDS) $(id).value = "";
-        $("new-font-licensed").checked = false;
+        await inTurn(() => api.call("POST", "/api/admin/fonts", { name, sort, licensed, attribution }));
+        // What was sent is a font of the list now. Anything typed after that stays.
+        for (const [id, text] of sent) if ($(id).value === text) $(id).value = "";
+        if ($("new-font-licensed").checked === licensed) $("new-font-licensed").checked = false;
         await loadFonts();
       }, "已新增，接著上傳字體檔");
       adding = false;
     };
     document.querySelectorAll("[data-font]").forEach((el) => {
       el.onchange = () => {
-        const f = el.dataset.f;
-        let value = el.type === "checkbox" ? el.checked : el.value;
-        if (f === "sort") { value = sortNumber(value.trim()); if (value === null) return message(SORT_RULE, "warn"); }
-        const sent = el.value;
+        const shown = isBox(el) ? el.checked : el.value;
+        const value = el.dataset.f === "sort" ? sortNumber(shown.trim()) : shown;
+        const field = fieldSelector(el);
+        const edit = { shown, refused: false };
+        unsaved.set(field, edit);
+        el.removeAttribute("aria-invalid");
+        // Unless the field has been changed again since: that edit has its own answer coming.
+        const isLatest = () => unsaved.get(field) === edit;
         run(async () => {
-          await inTurn(() => api.call("PATCH", "/api/admin/fonts/" + el.dataset.font, { [f]: value }));
-          // What was sent is saved now, so it no longer counts as text being typed. Otherwise a field
-          // that still has the cursor (the window lost focus, not the field) would hold the redraw
-          // back for good: it never reports being left again, and the saved text is not a change.
-          if (el.type !== "checkbox") el.defaultValue = sent;
+          try {
+            if (value === null) throw { error: SORT_RULE };
+            await inTurn(() => api.call("PATCH", "/api/admin/fonts/" + el.dataset.font, { [el.dataset.f]: value }));
+          } catch (e) {
+            // Text that was refused stays, marked, to be corrected. A box goes back to what is saved: left as it
+            // is, it would look saved.
+            if (isLatest() && isText(el)) {
+              edit.refused = true;
+              const now = $("tab-fonts").querySelector(field);
+              if (now && now.value === shown) now.setAttribute("aria-invalid", "true");
+            } else if (isLatest()) {
+              unsaved.delete(field);
+              renderFonts();
+            }
+            throw e;
+          }
+          if (isLatest()) unsaved.delete(field);
+          // Saved, so it no longer counts as text being typed. The cursor can still be in it (after Enter), and
+          // the redraw would wait for a change that has been made already.
+          if (isText(el)) el.defaultValue = shown;
           await loadFonts();
         }, "已存成草稿");
       };
+      // Leaving a marked field as it is tries again: the text can be right and only the connection was missing, and
+      // a change event comes for different text only.
+      el.onblur = () => { if (el.getAttribute("aria-invalid") === "true") el.onchange(); };
     });
     document.querySelectorAll("[data-del-font]").forEach((b) => {
       b.onclick = () => {
         if (!confirm("確定刪除這個字體？")) return;
-        run(async () => { await api.call("DELETE", "/api/admin/fonts/" + b.dataset.delFont); await loadFonts(); }, "已刪除");
+        run(async () => { await inTurn(() => api.call("DELETE", "/api/admin/fonts/" + b.dataset.delFont)); await loadFonts(); }, "已刪除");
       };
     });
     document.querySelectorAll("[data-upload]").forEach((input) => {
@@ -359,12 +402,19 @@
         </div>
         <p class="muted">最後修改：${esc(fmtTime(c.updated_at))} ${esc(c.updated_by)}</p>
         <button id="cfg-save" class="primary">儲存</button></div>`;
-      const changes = changesIn(() => ({
+      const read = () => ({
         min_app_version: $("cfg-min").value.trim(), force_reason: $("cfg-reason").value,
         update_url: $("cfg-url").value.trim(), announcement: $("cfg-ann").value,
-      }), c);
+      });
+      const changes = changesIn(read, c);
+      // A blank reason that this save brings about: more phones have to update, or the reason there was is gone.
+      const leavesReasonBlank = () => {
+        const now = read();
+        return !now.force_reason.trim() && (!!c.force_reason.trim() || newerVersion(now.min_app_version, c.min_app_version));
+      };
       $("cfg-save").onclick = () => {
         if (!confirm("儲存後立即生效。確定？")) return;
+        if (leavesReasonBlank() && !confirm("沒有寫強制更新的原因，手機上的更新畫面會沒有說明。還是要儲存嗎？")) return;
         run(async () => {
           const r = await api.call("PUT", "/api/admin/app-config", changes());
           message("已儲存" + (r.cache_reloaded ? "" : CACHE_STALE), r.cache_reloaded ? "" : "warn");

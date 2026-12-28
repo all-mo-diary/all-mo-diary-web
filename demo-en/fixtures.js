@@ -59,6 +59,7 @@ window.AMD_DEMO_FIXTURES = {
  ],
  "release": {
   "version": "20261110021000",
+  "published_at": "2026-11-10T02:10:00+00:00",
   "content": {
    "fonts": [
     {

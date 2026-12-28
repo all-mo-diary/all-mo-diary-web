@@ -61,7 +61,12 @@ App 還沒上架 Google Play，首頁的「下載最新版全心日記」連到 
 ### 兩個人同時改，或同一個人連續改
 
 - 「App 版本」與意見回饋的狀態、備註，只送出這次改過的欄位，並附上打開時的內容（`was`）。那個欄位已經被別人改成別的內容時，後端回 409、不儲存，畫面上打的字留著。沒動過的欄位不送，所以開著很久的頁面不會把舊的內容寫回去。
-- 字體的每個欄位離開時各自儲存，照順序一個一個送；按「發布」會先等剛才的修改都存好，有一個沒存成功就不發布。同時送出的請求，到達的順序不一定，不排隊的話，舊的內容可能蓋掉新的，發布出去的清單也可能少了剛才的修改。
+- 字體的每個欄位離開時各自儲存，照順序一個一個送；按「發布」會先等剛才的修改、新增與刪除都做完，有一個沒成功就不發布。同時送出的請求，到達的順序不一定，不排隊的話，舊的內容可能蓋掉新的，發布出去的清單也可能少了剛才的修改。
+- 每存好一個，字體清單就用後端的資料整頁重畫。正在打字的欄位等離開了才重畫；還在存的修改、被拒絕的文字、「新增字體」還沒送出的內容，重畫之後放回原處。沒有存成功的文字用紅框標出來，改對了才不標；連不上後端的話，再離開一次那個欄位就會重試。勾選沒有存成功時，回到實際存著的樣子，不然看起來會像存好了。
+
+### 強制更新要寫原因
+
+手機的強制更新畫面會顯示「App 版本」裡寫的原因。把最低可用版本調高，或把原本的原因清掉，而存好之後原因會是空白時，儲存前再問一次。這只是提醒，後端不擋。
 
 ### 後端在休眠時
 
@@ -72,6 +77,7 @@ Render 免費方案閒置 15 分鐘會休眠，喚醒約一分鐘。所以第一
 - 意見回饋、管理員、操作紀錄在寬螢幕是表格。視窗寬度 880px 以下（五欄的操作紀錄開始放不下的寬度），每一列改排成一塊：最重要的那一欄在第一行，其餘各佔一行。表格硬塞進手機寬度時，不是要左右捲動，就是每一欄被擠到一個字一行。
 - 意見回饋的版本與機型寫在描述的下面，不另外佔兩欄：描述是唯一的長文字，欄位越多它越窄。
 - 字體清單不用表格，一個字體一塊，每個欄位上面寫名稱。一個字體有名稱、排序、有授權、停用、來源／授權說明、檔案；表格的格子裡放不下欄位名稱，也放不下好幾行的說明。
+- 沒有空白的長字串（意見回饋裡的網址、很長的 Email、頁首的帳號）放不下時換行，不把整頁撐寬。
 - 這些樣式只套在 `admin.html`（`<body class="console">`）。首頁與條款頁和後台共用同一份 `css/style.css`，維持比較窄的閱讀寬度與有格線的表格。
 
 ### 檔案結構
@@ -209,7 +215,12 @@ Every console load takes a number; a slow old response that arrives after a newe
 ### Two People Editing at Once, or One Person Editing Quickly
 
 - App version, and the status and note of a feedback report, send only the fields that were changed, along with what each held when the page was drawn (`was`). If someone else has changed that field to something else meanwhile, the backend answers 409 and saves nothing; what was typed stays on the page. Untouched fields aren't sent, so a page left open for a long time can't put old values back.
-- Every font field saves itself when it is left, one request at a time and in order; "Publish" waits for the edits just made and doesn't go ahead if one of them failed. Requests sent together can arrive in any order: without the queue an older text could replace a newer one, or a published list could miss the last edit.
+- Every font field saves itself when it is left, one request at a time and in order; "Publish" waits for the changes, additions and deletions just made and doesn't go ahead if one of them failed. Requests sent together can arrive in any order: without the queue an older text could replace a newer one, or a published list could miss the last edit.
+- After each save, the font list is drawn again from the backend's data. A field being typed in is left alone until the cursor leaves it; changes still being saved, text that was refused and a new font not sent yet are put back after the redraw. Text that couldn't be saved gets a red outline until it is corrected; when the backend couldn't be reached, leaving that field once more tries again. A checkbox that couldn't be saved goes back to what is stored, because left as it was it would look saved.
+
+### A Forced Update Needs a Reason
+
+The forced-update screen on phones shows the reason written under "App version". When the minimum version is raised, or the reason that was there is cleared, and the reason would end up blank, the console asks once more before saving. It's a reminder only; the backend doesn't refuse it.
 
 ### When the Backend Is Asleep
 
@@ -220,6 +231,7 @@ Render's free plan sleeps after 15 idle minutes and takes about a minute to wake
 - Feedback, Admins and Audit log are tables on a wide screen. At 880px and below (where the five-column audit log stops fitting) each row becomes a block: the most important cell on the first line, the others a line each. A table forced into a phone's width either scrolls sideways or squeezes every column to one character per line.
 - The app version and the phone model of a feedback entry sit under its description instead of taking two columns: the description is the only long text, and every extra column makes it narrower.
 - The font list is not a table: one block per font, each control under its name. A font has a name, an order, a licensed flag, a disabled flag, a source and licence statement, and a file; a table cell has no room for the name of a control or for a statement of several lines.
+- A long string without spaces (a link in a feedback entry, a long e-mail address, the account in the header) wraps instead of widening the page.
 - These styles apply only to `admin.html` (`<body class="console">`). The home and legal pages share the same `css/style.css` and keep their narrower reading column and bordered tables.
 
 ### File Layout
