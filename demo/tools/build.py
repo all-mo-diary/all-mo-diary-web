@@ -137,6 +137,10 @@ def build_index(lang: str) -> str:
         ('<div id="gsi"></div>\n', '<div id="gsi"></div>\n    <button id="demo-guest" type="button" hidden>不用 Google 帳號直接進入</button>\n'),
     ]:
         t = replace_once(t, old, new, where)
+    # 「看我的日記」要登入自己的 Google 帳號才有內容,示範版沒有這一頁:入口與說明都拿掉。
+    t, n = re.subn(r'    <a id="cloud-link"[^\n]*\n|          <li id="cloud-about">[^\n]*\n', "", t)
+    if n != 2:
+        raise BuildError(f"{where}:預期拿掉 2 處「看我的日記」的入口,實際 {n} 處(正式版改了?)")
     if lang == "en":
         t = translate(t, translations.INDEX, where)
     return t

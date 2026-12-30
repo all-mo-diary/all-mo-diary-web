@@ -70,15 +70,15 @@ HOME = [
     ("載入失敗，請重新整理。", "Couldn't load. Please refresh."),
     ("確認中…（後端可能正在喚醒，最多約一分鐘）", "Checking… (the backend may be waking up; up to about a minute)"),
     (
-        "已登入。這個帳號不是管理員，網站上沒有其他功能。",
-        "Signed in. This account is not an admin; the site has nothing else to offer.",
+        "已登入。這個帳號不是管理員。要看自己的日記，請按「看我的日記」。",
+        "Signed in. This account is not an admin.",
     ),
 ]
 
 # 英文翻譯是照哪一版的中文翻的:legal/<doc>.md 的 SHA-256。中文改了就要重翻、再更新這裡。
 LEGAL_SOURCES = {
     "terms": "2ba6b8ab190cac05bdc3f6e0e4092217038cb4039fa65bf6fab9e1c9f92eccfe",
-    "privacy": "f77450d79fb7507f19c34b51d63d73a2cabbd0d89ecb1683ddfacbb24e552b1f",
+    "privacy": "27ea86b4647476277baf93d92cebcb50255e27b55da42b584ef0a72e9a1a1bcb",
 }
 
 ADMIN_HTML = [

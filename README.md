@@ -17,8 +17,9 @@
 
 | 頁面 | 內容 |
 |---|---|
-| `index.html` | 首頁：App 介紹、「你的日記只在你手上」、下載、字體（App 提供的字體與各自的來源，授權要求標示來源的字體在這裡照原文標示）。上方的頁籤可以在同一頁切換到使用者條款、隱私權政策（網址會帶 `?doc=terms` / `?doc=privacy`，可以直接分享）。右上角可以用 Google 登入：一般使用者登入沒有作用；管理員登入後才出現「管理後台」的入口。 |
+| `index.html` | 首頁：App 介紹、「你的日記只在你手上」、下載、字體（App 提供的字體與各自的來源，授權要求標示來源的字體在這裡照原文標示）。上方的頁籤可以在同一頁切換到使用者條款、隱私權政策（網址會帶 `?doc=terms` / `?doc=privacy`，可以直接分享）。「看我的日記」連到 `cloud.html`。右上角的 Google 登入給管理員用，登入後才出現「管理後台」的入口。 |
 | `legal.html?doc=terms` / `privacy` | 條款與政策的單獨頁面，內容和首頁頁籤是同一份。Google 同意畫面連的是這個網址，所以保留。 |
+| `cloud.html` | 看雲端的日記：使用者用 Google 登入，瀏覽器直接讀他自己的雲端硬碟，顯示 App 備份在那裡的日記。只能看，不能改；不經過後端。 |
 | `admin.html` | 管理後台，六個分頁：字體（字體清單的編輯，包含每個字體的來源／授權說明；上傳字體檔、發布）、App 版本（強制更新門檻、原因、公告）、意見回饋、管理員、操作紀錄（誰在後台做了什麼、有沒有成功，只能看）、系統（快取與資料庫的版本、重新載入快取、登出所有裝置）。 |
 | `demo/`、`demo-en/` | 首頁與管理後台的示範版（中文、英文），不連後端，見 [`demo/README.md`](demo/README.md)。 |
 
@@ -36,6 +37,16 @@ all-mo-diary/                    ← meta repo，本機開發統一入口，本�
 ### 前端的鎖只是方便，權限在後端
 
 首頁只有管理員登入後才顯示「管理後台」的入口，但這只是方便，不是安全措施：任何人都能直接打開 `admin.html`（沒有登入狀態時會直接跳回首頁；登入只在首頁做，按「登出」也回到首頁）。真正的檢查在後端：`/api/admin/*` 每一個請求都要帶管理員的 session，後端每次都確認「這個 Email 現在還是不是管理員」。後端的 CORS 也只允許這個網站的網址呼叫。
+
+### 看自己的備份：瀏覽器直接讀雲端硬碟
+
+`cloud.html` 不需要後端：用 Google Identity Services 拿到一小時有效的授權之後，直接呼叫 Google Drive API，讀 App 的隱藏區（`amd_*`）與看得到的資料夾。讀法跟 App 一樣（同名的檔案用較新的、刪除的不顯示），所以 App 改了雲端的檔案格式時，`js/cloud.js` 要一起改。
+
+- **只有讀取。** Google 沒有唯讀版的 `drive.appdata` 與 `drive.file`，拿到的授權其實也能寫入。所以整個網站只有 `js/drive.js` 的 `get()` 會連雲端硬碟，而且只送 GET。
+- **登入撐得過關掉再打開，最多一小時。** Google 給沒有伺服器的網頁的授權就這麼長，也沒有辦法自己續期。授權與帳號存在 `localStorage`；過了一小時還記得是誰，使用者按一下「繼續」就好。由後端代為續期可以省掉這一下，但伺服器就會經手能讀寫使用者雲端硬碟的授權，所以不做。
+- **登出不向 Google 撤銷授權。** 撤銷的是整個 Google Cloud 專案的授權，手機 App 的同步會跟著停掉。
+- **讀到的內容只在記憶體**，不存進瀏覽器。內容一律當文字放進畫面，不組 HTML；頁面的安全政策只准連自己、Google 登入與雲端硬碟，就算混進奇怪的內容，也送不出去。
+- 每一篇是一個小檔案，讀一個大約要一秒，所以同時讀 16 個，正在看的與最近的排前面，邊讀邊顯示。
 
 ### 登入：Google 的憑證只用一次
 
@@ -87,12 +98,19 @@ all-mo-diary-web/
 ├── index.html          首頁（介紹／條款／政策頁籤、下載、管理員登入）
 ├── legal.html          條款與政策的單獨頁面
 ├── admin.html          管理後台
+├── cloud.html          看雲端的日記
 ├── css/style.css       全站樣式（跟著系統深淺色）
+├── css/cloud.css       看備份那一頁的樣式
 ├── js/config.js        設定值（後端網址、Google 用戶端 ID、APK 版本、Google Play 網址）
 ├── js/api.js           呼叫後端、保存 session token、上傳檔案
 ├── js/home.js          首頁：頁籤、下載按鈕、管理員登入
 ├── js/admin.js         管理後台
 ├── js/md.js            Markdown → HTML
+├── js/drive.js         登入與讀取雲端硬碟（只送 GET）
+├── js/cloud_view.js    看備份那一頁的框架，以及圖片與影片
+├── js/delta.js         把 App 編輯器的內文畫成網頁
+├── js/month.js         月曆
+├── js/cloud.js         看雲端的日記
 ├── legal/              條款與政策（從 App 複製）
 ├── demo/、demo-en/     示範版
 └── favicon.png、apple-touch-icon.png、icon_256.png
@@ -171,8 +189,9 @@ The two parts are deliberately separate; the report is background, the guide is 
 
 | Page | Content |
 |---|---|
-| `index.html` | Home page: about the app, "your diary stays with you", download, fonts (the fonts the app offers and where each comes from; a font whose licence requires naming its source is credited here in the licence's own wording). Tabs at the top switch to the Terms of Use and Privacy Policy on the same page (the address carries `?doc=terms` / `?doc=privacy`, so it can be shared). Google sign-in at the top right: ordinary users get nothing; an admin gets the "管理後台" (admin console) link. |
+| `index.html` | Home page: about the app, "your diary stays with you", download, fonts (the fonts the app offers and where each comes from; a font whose licence requires naming its source is credited here in the licence's own wording). Tabs at the top switch to the Terms of Use and Privacy Policy on the same page (the address carries `?doc=terms` / `?doc=privacy`, so it can be shared). 「看我的日記」 leads to `cloud.html`. Google sign-in at the top right is for admins, who get the "管理後台" (admin console) link. |
 | `legal.html?doc=terms` / `privacy` | Stand-alone pages for the terms and policy, the same text as the home page tabs. Google's consent screen links here, so it stays. |
+| `cloud.html` | Reading one's own diaries: the user signs in with Google and the browser reads the backup the app keeps in their own Drive. Read-only, and not through the backend. |
 | `admin.html` | Admin console with six tabs: Fonts (edit the font list, including each font's source and licence statement; upload font files, publish), App version (forced-update threshold, reason, announcement), Feedback, Admins, Audit log (who did what in the console and whether it went through; read-only), System (cache and database versions, reload cache, sign out everywhere). |
 | `demo/`, `demo-en/` | Demo versions of the home page and console (Chinese, English) that never contact the backend; see [`demo/README.md`](demo/README.md). |
 
@@ -190,6 +209,16 @@ No frontend framework and no build step: the `.html`, `.css` and `.js` files go 
 ### The Frontend Lock Is a Convenience; Permissions Live in the Backend
 
 The home page shows the console link only after an admin signs in, but that is a convenience, not a security measure: anyone can open `admin.html` directly (without a stored session it goes straight back to the home page; signing in happens only on the home page, and "Sign out" returns there too). The real check is in the backend: every `/api/admin/*` request must carry an admin session, and the backend confirms every time that the e-mail is still an admin. The backend's CORS also allows only this site's address.
+
+### Reading One's Own Backup: The Browser Goes Straight to Drive
+
+`cloud.html` needs no backend: Google Identity Services gives it a permission that lasts an hour, and it calls the Google Drive API itself, reading the app's hidden area (`amd_*`) and the folder one can see. It follows the app's own rules (of two files of the same name the later one counts, deleted ones are left out), so when the app changes the format of its files in the cloud, `js/cloud.js` changes with it.
+
+- **It only reads.** Google has no read-only form of `drive.appdata` and `drive.file`: the permission would allow writing as well. So `get()` in `js/drive.js` is the only code on the site that talks to Drive, and it sends nothing but GET.
+- **Signing in survives closing the page, for up to an hour.** That is how long Google's permission lasts for a page without a server, and nothing can renew it. The permission and the account are kept in `localStorage`; after the hour the page still knows who it was, and one click on 「繼續」 (carry on) is enough. The backend could renew it instead, but then the server would handle permissions that can read and write its users' Drives, so it doesn't.
+- **Signing out doesn't revoke the permission at Google.** Revoking takes it away from the whole Google Cloud project, and the phone app's sync would stop.
+- **What is read stays in memory** and is never stored in the browser. It goes into the page as text, never as HTML, and the page's security policy only allows connections to the site itself, Google sign-in and Drive, so even odd content can't send anything out.
+- Every diary is a small file that takes about a second, so 16 are read at a time, the ones on screen and the latest first, and shown as they arrive.
 
 ### Sign-In: The Google Credential Is Used Once
 
@@ -241,12 +270,19 @@ all-mo-diary-web/
 ├── index.html          home page (about / terms / policy tabs, download, admin sign-in)
 ├── legal.html          stand-alone terms and policy page
 ├── admin.html          admin console
+├── cloud.html          reading one's own diaries
 ├── css/style.css       site styles (follow the system's light/dark mode)
+├── css/cloud.css       styles of the backup page
 ├── js/config.js        settings (backend address, Google client ID, APK version, Google Play address)
 ├── js/api.js           backend calls, session token storage, file upload
 ├── js/home.js          home page: tabs, download button, admin sign-in
 ├── js/admin.js         admin console
 ├── js/md.js            Markdown → HTML
+├── js/drive.js         signing in to and reading Drive (GET only)
+├── js/cloud_view.js    the frame of the backup page, and its pictures and videos
+├── js/delta.js         draws the text of the app's editor
+├── js/month.js         the calendar
+├── js/cloud.js         reading one's own diaries
 ├── legal/              terms and policy (copied from the app)
 ├── demo/, demo-en/     demo versions
 └── favicon.png, apple-touch-icon.png, icon_256.png
