@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only this site, Google sign-in and Google Drive may run or be contacted; no inline script. What somebody
+       wrote can't get anything loaded from, or sent to, anywhere else. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; img-src 'self' data: blob:; media-src blob:; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com/drive/v3/ https://accounts.google.com/gsi/">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>看我的日記 - 全心日記</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/cloud.css">
+</head>
+<body class="cloud">
+  <header class="top">
+    <a href="index.html"><img src="favicon.png" alt="回首頁"></a>
+    <span class="title">我的日記</span>
+    <span id="who" class="muted"></span>
+    <button id="sign-out" type="button" hidden>登出</button>
+  </header>
+  <main>
+    <div class="card" id="welcome" hidden>
+      <h1>看雲端的日記</h1>
+      <p>用手機 App 登入的那個 Google 帳號登入，就能在這裡看備份在雲端硬碟的日記。</p>
+      <ul>
+        <li>瀏覽器直接讀你自己的 Google 雲端硬碟，內容不經過我們的伺服器，也不會存在這台電腦。</li>
+        <li>只能看，不能改。要寫日記請用手機 App。</li>
+        <li>Google 會問你同不同意兩個權限，兩個都要勾選。它們只碰得到全心日記自己存的檔案。</li>
+        <li>用別人的電腦時，看完請按「登出」。</li>
+      </ul>
+      <p><button id="sign-in" type="button" class="primary">用 Google 登入</button></p>
+      <p id="sign-in-note" class="danger" role="status"></p>
+    </div>
+    <div class="banner warn" id="again" hidden>
+      <span>登入滿一小時了，Google 要再確認一次。按「繼續」就好，不用重選帳號。</span>
+      <button id="continue" type="button" class="primary">繼續</button>
+      <span id="continue-note" class="danger" role="status"></span>
+    </div>
+    <p id="found" class="muted" role="status" hidden></p>
+    <div id="panes" class="panes" hidden>
+      <section id="list" aria-label="日記清單">
+        <div class="tools">
+          <label class="field">搜尋<input id="query" type="search" maxlength="50" placeholder="標題或內文"></label>
+        </div>
+        <div id="calendar"></div>
+        <p id="count" class="muted"></p>
+        <ul id="rows" class="rows"></ul>
+      </section>
+      <section id="entry" class="card" aria-label="日記內容"></section>
+    </div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/drive.js"></script>
+  <script src="js/cloud_view.js"></script>
+  <script src="js/delta.js"></script>
+  <script src="js/month.js"></script>
+  <script src="js/cloud.js"></script>
+</body>
+</html>
