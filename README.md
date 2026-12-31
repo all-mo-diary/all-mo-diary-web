@@ -21,6 +21,7 @@
 | `legal.html?doc=terms` / `privacy` | 條款與政策的單獨頁面，內容和首頁頁籤是同一份。Google 同意畫面連的是這個網址，所以保留。 |
 | `cloud.html` | 看雲端的日記：使用者用 Google 登入，瀏覽器直接讀他自己的雲端硬碟，顯示 App 備份在那裡的日記。只能看，不能改；不經過後端。 |
 | `admin.html` | 管理後台，六個分頁：字體（字體清單的編輯，包含每個字體的來源／授權說明；上傳字體檔、發布）、App 版本（強制更新門檻、原因、公告）、意見回饋、管理員、操作紀錄（誰在後台做了什麼、有沒有成功，只能看）、系統（快取與資料庫的版本、重新載入快取、登出所有裝置）。 |
+| `moods/` | 心情的表情圖，檔名是心情的代號（`none.png` 是沒選心情），取自 Noto Color Emoji，授權在 `moods/OFL.txt`。跟 App 的 `assets/moods/` 是同一份。 |
 | `demo/`、`demo-en/` | 首頁與管理後台的示範版（中文、英文），不連後端，見 [`demo/README.md`](demo/README.md)。 |
 
 ### 系統架構
@@ -112,6 +113,7 @@ all-mo-diary-web/
 ├── js/month.js         月曆
 ├── js/cloud.js         看雲端的日記
 ├── legal/              條款與政策（從 App 複製）
+├── moods/              心情的表情圖
 ├── demo/、demo-en/     示範版
 └── favicon.png、apple-touch-icon.png、icon_256.png
 ```
@@ -193,6 +195,7 @@ The two parts are deliberately separate; the report is background, the guide is 
 | `legal.html?doc=terms` / `privacy` | Stand-alone pages for the terms and policy, the same text as the home page tabs. Google's consent screen links here, so it stays. |
 | `cloud.html` | Reading one's own diaries: the user signs in with Google and the browser reads the backup the app keeps in their own Drive. Read-only, and not through the backend. |
 | `admin.html` | Admin console with six tabs: Fonts (edit the font list, including each font's source and licence statement; upload font files, publish), App version (forced-update threshold, reason, announcement), Feedback, Admins, Audit log (who did what in the console and whether it went through; read-only), System (cache and database versions, reload cache, sign out everywhere). |
+| `moods/` | The faces of the moods, named by the mood's code (`none.png` is no mood), drawn from Noto Color Emoji; the licence is in `moods/OFL.txt`. The same files as the app's `assets/moods/`. |
 | `demo/`, `demo-en/` | Demo versions of the home page and console (Chinese, English) that never contact the backend; see [`demo/README.md`](demo/README.md). |
 
 ### System Architecture
@@ -284,6 +287,7 @@ all-mo-diary-web/
 ├── js/month.js         the calendar
 ├── js/cloud.js         reading one's own diaries
 ├── legal/              terms and policy (copied from the app)
+├── moods/              the faces of the moods
 ├── demo/, demo-en/     demo versions
 └── favicon.png, apple-touch-icon.png, icon_256.png
 ```
