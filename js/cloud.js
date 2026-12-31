@@ -9,7 +9,11 @@
   const media = openMedia(drive);
 
   const DIARY = "amd_diary_";
-  const MOODS = { calm: "平靜", happy: "開心", angry: "憤怒", gloomy: "憂鬱", upset: "難受", nervous: "緊張" };
+  // Each has its face in moods/<code>.png (cloud.css).
+  const MOODS = {
+    calm: "平靜", happy: "開心", angry: "憤怒", gloomy: "憂鬱", upset: "難受", nervous: "緊張",
+    joyful: "愉悅", funny: "好笑", blissful: "幸福", cute: "可愛", tired: "累累", touched: "感動",
+  };
 
   let turn = 0; // Counts up whenever everything read is forgotten: what arrives for an earlier turn is dropped.
   let files, diaries, unreadable, last, reading;

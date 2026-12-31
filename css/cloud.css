@@ -29,13 +29,24 @@
 .item-head { font-weight: 600; }
 .item-text { color: var(--text2); font-size: 14px; }
 .item-foot { color: var(--muted); font-size: 12px; }
+/* The face of the mood; the dotted one, of no mood, is dark lines on nothing and needs a light disc in the dark. */
 .mood { display: inline-block; }
-.mood::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--mood, #4a90d9); }
-.day .mood { font-size: 11px; line-height: 1.3; }
-.day .mood:empty::before { margin-right: 0; }
-.calm { --mood: #fff; } .happy { --mood: #f2be22; } .angry { --mood: #f0789a; } .gloomy { --mood: #9a9a9a; } .upset { --mood: #6ccb9c; } .nervous { --mood: #8a56c8; }
-.mood.calm::before { box-shadow: 0 0 0 1px #b8af9c; }
-@media (prefers-color-scheme: dark) { .happy { --mood: #f6d365; } .angry { --mood: #ff93b0; } .gloomy { --mood: #a8a8a8; } .upset { --mood: #8fe0b8; } .nervous { --mood: #b892ec; } .mood.calm::before { box-shadow: none; } }
+.mood::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%; vertical-align: -4px; background: var(--mood, url(../moods/none.png)) center / contain no-repeat; }
+.day .mood { font-size: 11px; line-height: 1.3; text-align: center; }
+.day .mood::before { display: block; width: 20px; height: 20px; margin: 0 auto; }
+.calm { --mood: url(../moods/calm.png); }
+.happy { --mood: url(../moods/happy.png); }
+.angry { --mood: url(../moods/angry.png); }
+.gloomy { --mood: url(../moods/gloomy.png); }
+.upset { --mood: url(../moods/upset.png); }
+.nervous { --mood: url(../moods/nervous.png); }
+.joyful { --mood: url(../moods/joyful.png); }
+.funny { --mood: url(../moods/funny.png); }
+.blissful { --mood: url(../moods/blissful.png); }
+.cute { --mood: url(../moods/cute.png); }
+.tired { --mood: url(../moods/tired.png); }
+.touched { --mood: url(../moods/touched.png); }
+@media (prefers-color-scheme: dark) { .mood:empty::before { background-color: #f3ebdd; } }
 /* A month: seven columns, a day's marks under its number. */
 .month { display: flex; gap: 6px; margin: 10px 0 8px; }
 .month select { flex: 1; min-width: 0; }
